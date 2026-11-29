@@ -1,0 +1,156 @@
+---
+name: synthesis-report
+description: 물질 이름과 SMILES가 주어지면 합성 경로·반응 조건·수율 예측 모델을 실행하고, 그 결과만 근거로 구조 이미지가 들어간 합성 보고서(한국어, 20쪽 이하)를 작성한다. 약물의 합성 경로 예측, 조건·수율 모델 결과 정리, 합성 보고서 작성이 필요할 때 사용한다.
+---
+
+# 입력
+
+사용자가 주는 물질 정보:
+
+| 항목 | 필수 | 예 |
+|---|---|---|
+| 물질 이름 | 필수 | 프로프라놀롤 (propranolol) |
+| SMILES | 필수 | `CC(C)NCC(O)COc1cccc2ccccc12` |
+| 선택 이유 메모 | 선택 | 있으면 보고서 1절에 쓴다 |
+
+SMILES를 RDKit로 읽지 못하거나 이름과 구조가 맞지 않으면 작업을 멈추고 사용자에게 알린다.
+
+# 작업 폴더
+
+```
+results/<영문 소문자 이름>/
+  input.json            입력 (name, name_ko, smiles)
+  raw/                  모델 원본 출력. 만든 뒤에는 고치지 않는다
+  names.json            화합물·반응 유형 이름. 검증된 이름만 넣는다
+  step_notes.md         단계별 반응 설명. 코드로 검증한 내용만 쓴다
+  summary.json, tables/ scripts/collect_results.py 가 만든다
+report/
+  report.md, report.docx, figures/
+```
+
+`raw/`에 둘 파일과 이름은 이 저장소의 `results/propranolol/raw/`를 따른다.
+
+# 절차
+
+단계마다 결과를 파일로 저장한다. 어느 단계든 실패하면 아래 "실패했을 때"를 따른다.
+
+1. **입력 점검** 위 입력 규칙을 확인하고 `input.json`을 만든다.
+2. **경로 예측** AiZynthFinder로 경로를 탐색하고 `aizynth_summary.json`, `aizynth_route.json`을 저장한다. 기본 설정(USPTO 정책, ZINC 재고)의 결과도 `aizynth_plain_summary.json`에 남긴다. 목표 분자가 재고에 있는지 `target_in_original_stock`으로 기록한다. 재고를 보충했으면 `aizynth_catalog_stock.json`에 출처와 조회일을 적는다. 채택한 경로의 단계를 정방향 순서로 `route_reactions.json`에 적는다.
+3. **단계 설명** 채택한 단계마다 결합 변화와 반응 유형을 `step_notes.md`에 쓴다. 구조 파싱, 원자 보존, 템플릿 재현을 코드로 확인한 내용만 쓰고, 확인하지 못한 부분은 "미확인"으로 둔다.
+4. **반응 조건** 단계마다 ASKCOS와 Parrot을 실행하고 원본을 `askcos_raw.json`, `parrot_raw.csv`로 저장한다.
+5. **수율** 단계마다 Yield-BERT와 DRFP 회귀를 실행하고, 아래 "수율 적용 판정"을 함께 기록해 `yieldbert_route_results.json`, `drfp_route_results.json`에 저장한다. 평가 성능은 `drfp_heldout_metrics.json`에 둔다.
+6. **버전 기록** 모델마다 저장소, 버전 또는 커밋, 체크포인트, 실행 여부를 `model_versions.json`에 쓴다.
+7. **취합** `python skill/synthesis-report/scripts/collect_results.py --dir results/<이름>`. `names_missing`에 나온 화합물은 `names.json`에 이름을 추가한다. 이름을 새로 지어내지 않는다.
+8. **그림** `python skill/synthesis-report/scripts/make_figures.py --dir results/<이름> --out report/figures` (RDKit, Pillow, matplotlib 필요).
+9. **보고서 작성** 아래 "보고서 구성"과 "문체와 근거"를 따라 `report/report.md`를 쓴다.
+10. **점검과 변환** `python skill/synthesis-report/scripts/check_numbers.py --report report/report.md --dir results/<이름>`이 근거 없는 수치를 보고하지 않을 때까지 `report.md`의 수치를 `summary.json`과 `tables/`에서 다시 가져온다. 그 뒤 `python skill/synthesis-report/scripts/md_to_docx.py report/report.md report/report.docx` (python-docx 필요).
+
+# 사용하는 모델
+
+| 역할 | 모델 | 저장소 |
+|---|---|---|
+| 합성 경로 | AiZynthFinder | https://github.com/MolecularAI/aizynthfinder |
+| 합성 경로 | SynthEx | https://github.com/schwallergroup/synthex/tree/submission |
+| 합성 조건 | ASKCOS context_recommender | https://gitlab.com/mlpds_mit/askcosv2/context_recommender |
+| 합성 조건 | Parrot | https://github.com/wangxr0526/Parrot |
+| 산출율(수율) | Yield-BERT (rxn_yields) | https://github.com/rxn4chemistry/rxn_yields |
+| 산출율(수율) | DRFP | https://github.com/reymond-group/drfp |
+
+보고서 7절의 표에는 여섯 모델을 모두 쓰고, 실행하지 않은 모델은 "실행하지 않음"과 이유를 적는다.
+
+# 모델별 입력·실행·출력·해석 주의
+
+## AiZynthFinder
+
+- **입력** 목표 SMILES와 설정 파일(`config.yml`: 확장 정책 `uspto` 템플릿 모델, 재고 `zinc`)
+- **실행** 수업에서 확인한 Python API 호출 순서: `AiZynthFinder(configfile=...)` → `expansion_policy.select("uspto")` → `stock.select("zinc")` → `target_smiles = ...` → `tree_search()` → `build_routes()` → `extract_statistics()`, `routes.dicts`
+- **출력** 탐색 통계(`aizynth_summary.json`), 채택 경로 트리(`aizynth_route.json`)
+- **해석 주의** 경로 점수와 정책 확률은 수율이 아니다. 템플릿 분류 라벨은 실제 반응과 다를 수 있다(예: 말단 에폭사이드의 아민 개환이 "Reductive amination"으로 분류됨). 재고에 있다는 기록은 구매 가능을 뜻하지 않는다. 최상위 경로가 1단계이거나 재고에서 완성되는 다단계 경로가 없으면 그 사실을 한계로 쓰고, 탐색 설정을 바꿨다면 바꾼 내용을 쓴다.
+
+## SynthEx
+
+- **입력** ReactionJSON, RouteJSON. 새 목표 물질에는 LLM 호출(예: Gemini)이 필요해 키와 비용이 든다.
+- **실행** 오프라인 데모는 키 없이 실행되지만 LLM 응답이 시뮬레이션이다.
+- **해석 주의** 자동 실행이 끝까지 완료되지 않을 수 있다(수업 준비 때 아스피린은 경로 생성 단계에서 실패했다). 실행했다면 완료한 단계와 실패한 지점을 쓰고, 실행하지 않았다면 사용하지 않았다고 쓴다.
+
+## ASKCOS context_recommender
+
+- **입력** JSON `{"smiles": "<반응 SMILES>", "reagents": [], "n_conditions": 3}`
+- **실행** 서비스(CPU Docker 이미지)를 띄우고 `POST http://localhost:<포트>/api/v2/condition/FP`. 수업 준비 때 포트는 9901이었다.
+- **출력** 후보 목록. 후보마다 `agents`(성분), `temperature`(K), `score`
+- **해석 주의** 온도는 켈빈이다(°C = K − 273.15). `amt`는 단위가 정의되지 않아 쓰지 않는다. 반응물만 `role`이 `REACTANT`이고 추가된 성분에는 역할이 없다. `score`는 시약 점수의 곱이며 수율이 아니다. 같은 후보 안의 성분끼리 반응하는지 확인한다(수소화물과 물 등).
+
+## Parrot
+
+- **입력** 반응 SMILES를 한 줄씩 적은 텍스트 파일
+- **실행** `python inference.py --config_path configs/config_inference_use_uspto.yaml --input_path <입력.txt> --output_path <출력.csv> --num_workers 1 --inference_batch_size 1 --gpu -1`
+- **출력** CSV(`rxn_smiles, top-k, catalyst1, solvent1, solvent2, reagent1, reagent2, scores`)
+- **해석 주의** 공개 USPTO 설정은 온도를 예측하지 않는다. 빈 칸은 빈 슬롯이다. 성분은 칸 이름 그대로 역할(용매, 시약, 촉매)로 쓴다. `scores`는 빔 서치 순위 점수이며 수율이나 확률이 아니다. ASKCOS와 표기가 다를 수 있다(수산화나트륨: `O[Na]`, `[Na+].[OH-]`). 같은 화합물인지 이름으로 맞춰 비교한다.
+
+## Yield-BERT (rxn_yields)
+
+- **입력** 성분을 모두 넣은 반응 SMILES(반응물, 촉매, 리간드, 염기, 첨가제 >> 생성물)
+- **실행** 저장소의 `trained_models/buchwald_hartwig/FullCV_01_split_2768/checkpoint-1730-epoch-10`을 불러 CPU로 추론하고 학습 평균·표준편차로 역변환한다. 전처리와 역변환은 저장소의 평가 노트북을 따른다.
+- **출력** 반응마다 예측 수율(%) 한 개(`raw_model_output_percent`)
+- **해석 주의** Buchwald–Hartwig 커플링으로 학습했다. 학습 범위 밖 반응에도 숫자는 나온다. 범위 안 대조 입력으로 오차를 함께 보고한다.
+
+## DRFP + 회귀 모델
+
+- **입력** 반응 SMILES(반응물, 용매, 염기 >> 생성물)
+- **실행** `DrfpEncoder.encode(...)`로 2048비트 지문(반경 3, rings, 수소 포함)을 만들고, 저장소의 AstraZeneca ELN 자료(학습·검증 577건)로 랜덤 포레스트(1000그루)를 학습한다. 시험 225건으로 성능을 잰다.
+- **출력** 예측 수율(%), 나무 간 표준편차, 시험 MAE와 R²
+- **해석 주의** DRFP 자체는 지문이며 수율은 회귀 모델이 낸다. 입력 구성이 학습 입력과 다르면 숫자를 수율로 쓰지 않는다.
+
+# 수율 적용 판정
+
+단계마다 두 모델에 대해 다음 둘을 확인하고 `applicable_as_yield_prediction`과 이유를 기록한다.
+
+1. 반응 유형이 모델의 학습 범위 안에 있는가
+2. 입력 구성(조건 성분 포함 여부)이 학습 입력과 같은가
+
+둘 다 "예"일 때만 그 값을 수율로 보고한다. 하나라도 "아니오"이면 원시 수치는 표에 진단값으로만 두고 보고 수율은 "예측하지 못함"으로 쓴다. 단계 수율을 곱한 전체 수율이나 수율에 따른 경로 순위를 만들지 않는다.
+
+# 보고서 구성
+
+필수 내용은 선택한 물질과 이유, 경로·조건·수율 결과, 모델의 성능과 한계(예측이 실패한 경우)다. 20쪽 이하로 쓰고, 표와 그림을 먼저 두고 문장은 해석만 쓴다.
+
+| 절 | 내용 | 표·그림 |
+|---|---|---|
+| 요약 | 경로, 조건, 수율 결과 한 줄씩 | |
+| 1. 선택한 물질과 이유 | 구조나 results의 사실에 근거한 이유 | |
+| 2. 합성 경로 | 단계별 반응과 반응 유형, 채택 기준, 재고 기록 | 그림 1 정방향 경로 구조, 표 1 단계 정리 |
+| 3. 합성 조건 | 단계마다 두 모델의 상위 3개 후보와 검토 | 표 2~3, 그림 2 성분 구조 |
+| 4. 산출율(수율) | 두 모델의 원시 출력, 적용 판정, 보고 수율 | 표 4 |
+| 5. 합성 실험에 대한 결론 | 모델 결과를 취합한 단계별 조건과 수율 | 표 5 |
+| 6. 모델의 성능과 한계 | 예측이 실패하거나 쓸 수 없던 경우, 평가 성능 | 표 6, 그림 3 |
+| 7. 사용한 모델과 설정 | 여섯 모델의 저장소, 버전, 설정, 실행 여부 | 표 7 |
+
+추가 분석(하네스별 결과 비교, MOPAC 계산, EPI Suite의 끓는점·녹는점으로 본 물질 상태, Discovery Studio Visualizer의 3차원 구조로 본 반응물 접근성)을 했다면 8절에 결과와 그림·표를 쓴다. 한 분석의 수치는 `results/<이름>/extra/`에 저장해 `check_numbers.py`가 확인하게 한다. 하지 않은 분석은 쓰지 않는다.
+
+# 문체와 근거
+
+- 한국어 평서문(~다)으로 쓴다. 한 문단은 세 문장 이하다.
+- 수치, SMILES, 화합물 이름은 `summary.json`, `tables/`, `names.json`에서만 가져온다. 값이 없으면 "예측하지 못했다"고 쓴다.
+- 화학 설명(결합 변화, 반응 유형)은 `step_notes.md`에 있는 내용만 쓴다. 명칭, 원자 번호, 아민 차수를 새로 설명하지 않는다.
+- "참고용입니다", "정확하지 않을 수 있습니다" 같은 면책 문구를 쓰지 않는다. 한계는 어떤 값이 어떤 조건에서 맞지 않았는지로 한 번만 쓴다.
+- 작업 과정("요청에 따라", "스크립트를 실행하여"), 파일 경로, 파일 이름을 본문에 쓰지 않는다.
+- 같은 설명을 반복하지 않는다. 표에 있는 수치를 문장으로 다시 나열하지 않고, 표가 말하지 않는 판단만 쓴다.
+- 한 개념에는 한 이름을 쓴다. 산출율은 처음에 "산출율(수율)"로 쓰고 이후 "수율"로 쓴다.
+- 모델 점수(정책 확률, ASKCOS 점수, Parrot 점수)는 수율이 아님을 처음 나올 때 한 번 쓰고, 서로 다른 모델의 점수를 비교하지 않는다.
+
+# 실패했을 때
+
+한 단계가 실패하면 중단한 단계와 오류 메시지를 `results/<이름>/failures.md`에 쓰고, 보고서 6절에 같은 내용을 쓴다. 대체 값을 만들지 않는다. 모델이 숫자를 냈더라도 적용 판정이 "아니오"이면 실패 사례로 6절 표에 넣는다.
+
+# 완료 점검
+
+최종 답변에 다음을 쓴다.
+
+- 보고서 필수 내용 세 가지(물질 선택 이유, 경로·조건·수율 결과, 모델 성능과 한계)가 각각 몇 절에 있는지
+- 실행하지 않은 모델과 이유
+- `check_numbers.py` 결과(확인한 수치 수, 근거를 찾지 못한 수치 수)
+- 20쪽 이하인지
+
+# 재현과 개선
+
+같은 입력으로 다시 작성해도 채택 경로, 조건 후보, 수율 판정, 결론이 같아야 한다. 문체가 어색하거나 결과가 달라지면 `report.md`를 직접 고치지 않고 이 파일의 규칙(문체와 근거, 보고서 구성, 판정 규칙)을 고쳐서 다시 생성한다.

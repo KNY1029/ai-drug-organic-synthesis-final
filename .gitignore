@@ -1,0 +1,43 @@
+# Secrets & environment variables (NEVER commit)
+.env
+.env.*
+*.key
+*.pem
+
+# Virtual environments & Python caches
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Large model weights, datasets & archives
+*.hdf5
+*.h5
+*.onnx
+*.pt
+*.pth
+*.bin
+*.ckpt
+*.safetensors
+*.pickle
+*.pkl
+*.zip
+*.tar.gz
+*.7z
+
+# External cloned repositories & local logs
+repos/
+aizynth-data/
+logs/
+tmp/
+
+# Course slides & OS/Editor junk
+*.pptx
+_pptx_read/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
