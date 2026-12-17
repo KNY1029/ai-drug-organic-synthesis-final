@@ -1,0 +1,2 @@
+CN(C)CCCC=O.CNS(=O)(=O)Cc1ccc(NN)cc1>>CNS(=O)(=O)Cc1ccc(NN=CCCCN(C)C)cc1
+CNS(=O)(=O)Cc1ccc(NN=CCCCN(C)C)cc1>>CNS(=O)(=O)Cc1ccc2[nH]cc(CCN(C)C)c2c1

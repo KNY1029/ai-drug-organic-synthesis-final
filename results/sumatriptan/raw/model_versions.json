@@ -1,0 +1,39 @@
+{
+  "AiZynthFinder": {
+    "repo": "https://github.com/MolecularAI/aizynthfinder",
+    "env": "aizynth-course",
+    "status": "executed",
+    "note": "USPTO policy + ZINC stock, 2-step solved route (Route #2)"
+  },
+  "SynthEx": {
+    "repo": "https://github.com/schwallergroup/synthex/tree/submission",
+    "env": "repos/SyntheX-submission/.venv",
+    "status": "not_executed_for_sumatriptan_yet",
+    "note": "Offline demo PASS; prior 2026-11-18 Solar Pro 4 live runs on aspirin failed/incomplete (preserved for failure analysis)"
+  },
+  "ASKCOS_context_recommender": {
+    "repo": "https://gitlab.com/mlpds_mit/askcosv2/context_recommender",
+    "env": "Docker (port 9901)",
+    "status": "pending_docker_desktop",
+    "note": "Docker Desktop이 꺼져 있어 컨테이너 시작 후 실행 예정"
+  },
+  "Parrot": {
+    "repo": "https://github.com/wangxr0526/Parrot",
+    "env": "parrot-env",
+    "status": "executed",
+    "note": "configs/config_inference_use_uspto.yaml, CPU inference"
+  },
+  "Yield-BERT": {
+    "repo": "https://github.com/rxn4chemistry/rxn_yields",
+    "env": "rxn-yields-env",
+    "checkpoint": "buchwald_hartwig/FullCV_01_split_2768/checkpoint-1730-epoch-10",
+    "status": "executed",
+    "note": "CPU inference + standardization inverse transform; out-of-domain (applicable=False)"
+  },
+  "DRFP": {
+    "repo": "https://github.com/reymond-group/drfp",
+    "env": "drfp-env",
+    "status": "executed",
+    "note": "2048-bit fingerprint (radius=3, rings=True, include_hydrogens=True); out-of-domain (applicable=False)"
+  }
+}

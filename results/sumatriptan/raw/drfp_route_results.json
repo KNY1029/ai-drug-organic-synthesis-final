@@ -1,0 +1,23 @@
+{
+  "encoder": "DrfpEncoder(n_folded_length=2048, radius=3, rings=True, include_hydrogens=True)",
+  "results": [
+    {
+      "step_id": "step_1",
+      "reaction_smiles": "CN(C)CCCC=O.CNS(=O)(=O)Cc1ccc(NN)cc1>>CNS(=O)(=O)Cc1ccc(NN=CCCCN(C)C)cc1",
+      "reaction_class": "Hydrazone formation",
+      "fingerprint_bits": 2048,
+      "nonzero_bits": 35,
+      "applicable_as_yield_prediction": false,
+      "reason": "DRFP는 반응 지문 인코더이며, 경로 입력에 용매·염기·촉매 조건이 포함되지 않고 회귀 학습 범위(Buchwald-Hartwig / AstraZeneca ELN) 밖 반응이므로 수율 예측은 미평가로 처리함."
+    },
+    {
+      "step_id": "step_2",
+      "reaction_smiles": "CNS(=O)(=O)Cc1ccc(NN=CCCCN(C)C)cc1>>CNS(=O)(=O)Cc1ccc2[nH]cc(CCN(C)C)c2c1",
+      "reaction_class": "Fischer indole synthesis",
+      "fingerprint_bits": 2048,
+      "nonzero_bits": 69,
+      "applicable_as_yield_prediction": false,
+      "reason": "DRFP는 반응 지문 인코더이며, 경로 입력에 용매·염기·촉매 조건이 포함되지 않고 회귀 학습 범위(Buchwald-Hartwig / AstraZeneca ELN) 밖 반응이므로 수율 예측은 미평가로 처리함."
+    }
+  ]
+}

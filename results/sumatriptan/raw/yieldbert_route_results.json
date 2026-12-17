@@ -1,0 +1,25 @@
+{
+  "checkpoint": "buchwald_hartwig/FullCV_01_split_2768/checkpoint-1730-epoch-10",
+  "label_mean_percent": 32.70961316731369,
+  "label_std_percent": 27.162499161167496,
+  "results": [
+    {
+      "step_id": "step_1",
+      "reaction_smiles": "CN(C)CCCC=O.CNS(=O)(=O)Cc1ccc(NN)cc1>>CNS(=O)(=O)Cc1ccc(NN=CCCCN(C)C)cc1",
+      "reaction_class": "Hydrazone formation",
+      "raw_standardized_output": 0.080859,
+      "raw_model_output_percent": 34.91,
+      "applicable_as_yield_prediction": false,
+      "reason": "Buchwald-Hartwig C-N 커플링으로 학습된 모델이며 입력에 촉매·리간드·염기·첨가제 성분이 없어 학습 범위 밖(out-of-domain)임. 원시 수치는 진단값으로만 기록하고 보고 수율은 미평가로 처리함."
+    },
+    {
+      "step_id": "step_2",
+      "reaction_smiles": "CNS(=O)(=O)Cc1ccc(NN=CCCCN(C)C)cc1>>CNS(=O)(=O)Cc1ccc2[nH]cc(CCN(C)C)c2c1",
+      "reaction_class": "Fischer indole synthesis",
+      "raw_standardized_output": -0.148704,
+      "raw_model_output_percent": 28.67,
+      "applicable_as_yield_prediction": false,
+      "reason": "Buchwald-Hartwig C-N 커플링으로 학습된 모델이며 입력에 촉매·리간드·염기·첨가제 성분이 없어 학습 범위 밖(out-of-domain)임. 원시 수치는 진단값으로만 기록하고 보고 수율은 미평가로 처리함."
+    }
+  ]
+}

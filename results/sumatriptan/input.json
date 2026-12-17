@@ -1,0 +1,8 @@
+{
+  "name": "sumatriptan",
+  "name_ko": "수마트립탄",
+  "smiles": "CNS(=O)(=O)Cc1ccc2[nH]cc(CCN(C)C)c2c1",
+  "cas": "103628-46-2",
+  "molecular_weight": 295.41,
+  "selection_reason": "수업 예시를 제외한 8종 FDA 승인 약물 1차 스크리닝 결과, ZINC 기본 재고에 없고 입체중심이 0개이며 기본 설정만으로 2~3단계 역합성 경로(히드라존 형성 → Fischer 인돌 합성)가 가장 깔끔하게 해결되어 선정함."
+}

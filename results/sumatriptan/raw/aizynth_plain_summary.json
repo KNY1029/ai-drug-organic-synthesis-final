@@ -1,0 +1,13 @@
+{
+  "target_smiles": "CNS(=O)(=O)Cc1ccc2[nH]cc(CCN(C)C)c2c1",
+  "target_in_original_stock": false,
+  "is_solved": true,
+  "search_time_sec": 10.61,
+  "number_of_routes": 5,
+  "number_of_solved_routes": 9,
+  "chosen_route_index": 1,
+  "chosen_route_steps": 2,
+  "chosen_route_score": 0.994,
+  "policy": "uspto",
+  "stock": "zinc"
+}

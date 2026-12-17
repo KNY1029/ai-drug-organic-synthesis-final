@@ -1,0 +1,35 @@
+{
+  "target": "sumatriptan",
+  "steps": [
+    {
+      "step": 1,
+      "reactants": [
+        "CN(C)CCCC=O",
+        "CNS(=O)(=O)Cc1ccc(NN)cc1"
+      ],
+      "product": "CNS(=O)(=O)Cc1ccc(NN=CCCCN(C)C)cc1",
+      "reaction_smiles": "CN(C)CCCC=O.CNS(=O)(=O)Cc1ccc(NN)cc1>>CNS(=O)(=O)Cc1ccc(NN=CCCCN(C)C)cc1",
+      "reactant_in_stock": {
+        "CN(C)CCCC=O": true,
+        "CNS(=O)(=O)Cc1ccc(NN)cc1": true
+      },
+      "policy_probability": 0.9232,
+      "template": "[#7:3]-[N;H0;D2;+0:4]=[CH;D2;+0:1]-[C:2]>>O=[CH;D2;+0:1]-[C:2].[#7:3]-[NH2;D1;+0:4]",
+      "classification": "0.0 Unrecognized"
+    },
+    {
+      "step": 2,
+      "reactants": [
+        "CNS(=O)(=O)Cc1ccc(NN=CCCCN(C)C)cc1"
+      ],
+      "product": "CNS(=O)(=O)Cc1ccc2[nH]cc(CCN(C)C)c2c1",
+      "reaction_smiles": "CNS(=O)(=O)Cc1ccc(NN=CCCCN(C)C)cc1>>CNS(=O)(=O)Cc1ccc2[nH]cc(CCN(C)C)c2c1",
+      "reactant_in_stock": {
+        "CNS(=O)(=O)Cc1ccc(NN=CCCCN(C)C)cc1": false
+      },
+      "policy_probability": 0.0142,
+      "template": "[c;H0;D3;+0:4]1:[c;H0;D3;+0:5]:[c;H0;D3;+0:1]:[cH;D2;+0:2]:[nH;D2;+0:3]:1>>[CH2;D2;+0:1]-[CH;D2;+0:2]=N-[NH;D2;+0:3]-[c;H0;D3;+0:4]:[cH;D2;+0:5]",
+      "classification": "0.0 Unrecognized"
+    }
+  ]
+}
