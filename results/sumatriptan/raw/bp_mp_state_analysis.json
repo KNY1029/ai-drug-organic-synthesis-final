@@ -1,0 +1,56 @@
+[
+  {
+    "name": "Sumatriptan (수마트립탄)",
+    "cas": "103628-46-2",
+    "cid": 5358,
+    "mp_C": 169.5,
+    "bp_C": null,
+    "source": "PubChem / DrugBank (experimental MP 169-171 °C)",
+    "state_at_step2_42C": "고체 (용매 용해 필수)"
+  },
+  {
+    "name": "Ethanol (에탄올, Step 1 ASKCOS/Parrot 1위 용매)",
+    "cas": "64-17-5",
+    "cid": 702,
+    "mp_C": -114.1,
+    "bp_C": 78.37,
+    "source": "PubChem / CRC (1 atm)",
+    "state_at_step1_16_5C": "액체 (반응온도 16.49 °C << bp 78.37 °C, 안정적 액상 반응)"
+  },
+  {
+    "name": "Acetonitrile (아세토니트릴, Step 2 ASKCOS 1위 용매)",
+    "cas": "75-05-8",
+    "cid": 6342,
+    "mp_C": -45.7,
+    "bp_C": 81.6,
+    "source": "PubChem / CRC (1 atm)",
+    "state_at_step2_41_7C": "액체 (반응온도 41.67 °C < bp 81.6 °C, 환류 없이 액상 유지)"
+  },
+  {
+    "name": "Formic acid (포름산, Step 2 Parrot 1위 용매/산)",
+    "cas": "64-18-6",
+    "cid": 284,
+    "mp_C": 8.4,
+    "bp_C": 100.8,
+    "source": "PubChem / CRC (1 atm)",
+    "state_at_step2_41_7C": "액체 (mp 8.4 °C < 반응온도 < bp 100.8 °C, 액상 산 촉매·용매)"
+  },
+  {
+    "name": "Acetic acid (아세트산, Step 2 Parrot 2위 용매/산)",
+    "cas": "64-19-7",
+    "cid": 176,
+    "mp_C": 16.6,
+    "bp_C": 117.9,
+    "source": "PubChem / CRC (1 atm)",
+    "state_at_step2_41_7C": "액체 (mp 16.6 °C < 반응온도 < bp 117.9 °C, 단 실온 이하 냉각 시 고체화 주의)"
+  },
+  {
+    "name": "HCl (염산, Step 1 Parrot 1위 시약)",
+    "cas": "7647-01-0",
+    "cid": 313,
+    "mp_C": -114.2,
+    "bp_C": -85.05,
+    "source": "PubChem / CRC (무수 HCl 기체, 1 atm)",
+    "state_at_step1_16_5C": "무수 기체(bp -85.05 °C)이므로 에탄올/수용액(conc. HCl) 형태로 투입 필요"
+  }
+]

@@ -1,0 +1,26 @@
+{
+  "reactant1_aldehyde": {
+    "job_ended_normally": true,
+    "heat_of_formation_kcal_mol": -44.04038,
+    "homo_eV": -9.016,
+    "lumo_eV": 0.739,
+    "homo_lumo_gap_eV": 9.755,
+    "dipole_debye": null
+  },
+  "reactant2_hydrazine": {
+    "job_ended_normally": true,
+    "heat_of_formation_kcal_mol": -40.92835,
+    "homo_eV": -8.633,
+    "lumo_eV": -0.119,
+    "homo_lumo_gap_eV": 8.514,
+    "dipole_debye": null
+  },
+  "sumatriptan": {
+    "job_ended_normally": true,
+    "heat_of_formation_kcal_mol": -50.8756,
+    "homo_eV": -8.61,
+    "lumo_eV": -0.473,
+    "homo_lumo_gap_eV": 8.137,
+    "dipole_debye": null
+  }
+}
