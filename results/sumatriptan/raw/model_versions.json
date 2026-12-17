@@ -14,8 +14,9 @@
   "ASKCOS_context_recommender": {
     "repo": "https://gitlab.com/mlpds_mit/askcosv2/context_recommender",
     "env": "Docker (port 9901)",
-    "status": "pending_docker_desktop",
-    "note": "Docker Desktop이 꺼져 있어 컨테이너 시작 후 실행 예정"
+    "status": "executed",
+    "note": "Docker container context_recommender (port 9901), POST /api/v2/condition/FP, n_conditions=3",
+    "endpoint": "/api/v2/condition/FP"
   },
   "Parrot": {
     "repo": "https://github.com/wangxr0526/Parrot",
