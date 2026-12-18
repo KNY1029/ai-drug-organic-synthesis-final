@@ -43,6 +43,8 @@
 
 ![그림 1. 수마트립탄(Sumatriptan) 2단계 합성 경로도 (RDKit 구조 + AiZynthFinder 예측, score = 0.9940).](figures/fig1_sumatriptan_route.png)
 
+![그림 1b. 1단계(히드라존 형성, 2개 화살표) 및 2단계(Fischer 인돌 [3,3]-시그마트로피 자리옮김, 3중 동시 화살표) 핵심 전자 이동 메커니즘.](figures/fig1b_sumatriptan_mechanism.png)
+
 표 2. AiZynthFinder 채택 2단계 합성 경로 (Route #2, state score = 0.9940)
 
 | 단계 | 정방향 반응 | 반응 유형 | 정책 확률 | 출발물질 재고 |
