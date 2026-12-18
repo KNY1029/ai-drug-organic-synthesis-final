@@ -21,16 +21,16 @@
 
 표 1. 후보 약물 8종 1차 스크리닝 Funnel 및 Tier 등급화 결과 (`basic-ai-drug-lab` 다단계 게이트·Tier 패턴 적용)
 
-| Tier | 후보 약물 | 분류 | MW (Da) | 입체중심 | ZINC 재고 | 해결 여부 | 해결 경로 수 | 최상위 단계 | 게이트 판정 |
-| :---: | :--- | :--- |---:|---:|:---:|:---:|---:|---:|:---|
-| **Tier A** | **Sumatriptan (수마트립탄)** | 편두통 치료제 | 295.4 | 0 | 없음 | True | 7 | 3단계 (2단계 포함) | **최종 선정 (전 기준 통과)** |
-| **Tier B** | Modafinil (모다피닐) | 기면증 치료제 | 273.4 | 1 | 없음 | True | 2 | 3단계 | 유망 (우회 템플릿 혼재) |
-| **Tier B** | Donepezil (도네페질) | 알츠하이머 치료제 | 379.5 | 1 | 없음 | True | 24 | 1단계 | 유망 (보호기 뭉뚱그림) |
-| **Tier C** | Flurbiprofen (플루르비프로펜) | 소염진통제 | 244.3 | 1 | 없음 | True | 2 | 4단계 | 보류 (4단계로 김) |
-| **Tier C** | Sildenafil (실데나필) | PDE5 억제제 | 474.6 | 0 | 없음 | True | 2 | 4단계 | 보류 (MW > 450) |
-| **Tier C** | Celecoxib (셀레콕시브) | 소염진통제 | 381.4 | 0 | 없음 | True | 27 | 1단계 | 탈락 (다단계 미형성) |
-| **Tier C** | Lidocaine (리도카인) | 국소마취제 | 234.3 | 0 | 있음 | True | 38 | 1단계 | 탈락 (ZINC 기등록) |
-| **Tier C** | Ibuprofen (이부프로펜) | 소염진통제 | 206.3 | 1 | 없음 | False | 0 | - | 탈락 (15초 내 미해결) |
+| Tier | 후보 약물 (분류) | MW (Da) / 입체중심 | ZINC 재고 | 탐색 결과 (경로수 / 최상위) | 게이트 판정 |
+| :---: | :--- | :---: | :---: | :---: | :--- |
+| **Tier A** | **Sumatriptan** (편두통) | 295.4 / 0 | 없음 | 해결 (7개 / 2~3단계) | **최종 선정 (전 기준 통과)** |
+| **Tier B** | Modafinil (기면증) | 273.4 / 1 | 없음 | 해결 (2개 / 3단계) | 유망 (우회 템플릿 혼재) |
+| **Tier B** | Donepezil (알츠하이머) | 379.5 / 1 | 없음 | 해결 (24개 / 1~4단계) | 유망 (보호기 뭉뚱그림) |
+| **Tier C** | Flurbiprofen (소염진통) | 244.3 / 1 | 없음 | 해결 (2개 / 4단계) | 보류 (4단계로 김) |
+| **Tier C** | Sildenafil (PDE5 억제) | 474.6 / 0 | 없음 | 해결 (2개 / 4단계) | 보류 (MW > 450) |
+| **Tier C** | Celecoxib (소염진통) | 381.4 / 0 | 없음 | 해결 (27개 / 1단계) | 탈락 (다단계 미형성) |
+| **Tier C** | Lidocaine (국소마취) | 234.3 / 0 | 있음 | 해결 (38개 / 1단계) | 탈락 (ZINC 기등록) |
+| **Tier C** | Ibuprofen (소염진통) | 206.3 / 1 | 없음 | 미해결 (0개) | 탈락 (15초 내 미해결) |
 
 **수마트립탄 선정 이유**:
 1. ZINC 기본 재고에 목표 분자가 없어 AI가 실제로 다단계 역합성 경로를 탐색해야 한다.
@@ -54,7 +54,7 @@
 - **메커니즘 요약**:
   - **1단계**: 아릴 히드라진의 말단 질소가 알데히드의 카보닐 탄소를 친핵 공격한 뒤 탈수되어 C=N 결합(히드라존)을 형성한다.
   - **2단계**: 산 촉매 조건에서 히드라존이 엔히드라진으로 호변이성질화하고, [3,3]-시그마트로피 자리옮김(C–C 결합 형성, N–N 결합 절단)과 고리화·암모니아 이탈을 거쳐 인돌 고리가 완성된다.
-- **SynthEx 실행 및 실패 분석**: Solar Pro 4(`synthex.solar.yml`, `strategy_count=1`, `route_steps=2`)로 수마트립탄을 실행했으나, `strategies.json` 생성 직후 `checkpoint digest mismatch: strategies.json` 오류로 파이프라인이 중단되었다(`results/sumatriptan/raw/synthex_manifest.json` 보존). 이는 LLM 기반 다단계 에이전트 파이프라인의 체크포인트 무결성/재현성 한계를 보여준다.
+- **SynthEx 실행 및 실패 분석**: Solar Pro 4(`strategy_count=1`, `route_steps=2`)로 수마트립탄을 실행했으나, 전략 생성 직후 `checkpoint digest mismatch` 오류로 파이프라인이 중단되었다(실행 매니페스트 및 전략 원본 보존). 이는 LLM 기반 다단계 에이전트 파이프라인의 체크포인트 무결성 및 재현성 한계를 보여준다.
 
 ---
 
@@ -64,14 +64,14 @@
 
 표 3. 단계별 합성 조건 예측 비교 (ASKCOS 온도는 K → °C 변환)
 
-| 단계 | 순위 | ASKCOS 성분 | 온도 (°C) | ASKCOS 점수 | Parrot 용매 | Parrot 시약 | Parrot 점수 |
-| :---: | :---: | :--- | :---: | :---: | :--- | :--- | :---: |
-| **1** | 1 | **에탄올 (`CCO`)** | 16.49 | 0.1526 | **에탄올 (`CCO`)** | **염산 (`Cl`)** | -0.8354 |
-| **1** | 2 | 에탄올 + 물 | 14.60 | 0.0289 | 메탄올 (`CO`) | 염산 (`Cl`) | -1.8322 |
-| **1** | 3 | 에탄올 계열 | - | - | 에탄올 (`CCO`) | 없음 | -3.1367 |
-| **2** | 1 | 아세토니트릴 (`CC#N`) *(산 누락)* | 41.67 | 0.0541 | **포름산 (`O=CO`)** | 없음 | -1.2470 |
-| **2** | 2 | 아세토니트릴 + 물 | 36.60 | 0.0153 | **아세트산 (`CC(=O)O`)** | 없음 | -3.1380 |
-| **2** | 3 | **염화아연 (`ZnCl₂`)** | 56.03 | 0.0118 | 메탄올 (`CO`) | 없음 | -3.8402 |
+| 단계 | 순위 | ASKCOS 성분 (온도) | ASKCOS 점수 | Parrot 용매 / 시약 | Parrot 점수 |
+| :---: | :---: | :--- | :---: | :--- | :---: |
+| **1** | 1 | **에탄올 (`CCO`)** (16.49 °C) | 0.1526 | **에탄올 (`CCO`) / 염산 (`Cl`)** | -0.8354 |
+| **1** | 2 | 에탄올 + 물 (14.60 °C) | 0.0289 | 메탄올 (`CO`) / 염산 (`Cl`) | -1.8322 |
+| **1** | 3 | 에탄올 계열 (-) | - | 에탄올 (`CCO`) / 없음 | -3.1367 |
+| **2** | 1 | 아세토니트릴 (`CC#N`, 산 누락) (41.67 °C) | 0.0541 | **포름산 (`O=CO`)** / 없음 | -1.2470 |
+| **2** | 2 | 아세토니트릴 + 물 (36.60 °C) | 0.0153 | **아세트산 (`CC(=O)O`)** / 없음 | -3.1380 |
+| **2** | 3 | **염화아연 (`ZnCl₂`)** (56.03 °C) | 0.0118 | 메탄올 (`CO`) / 없음 | -3.8402 |
 
 ![그림 2. 단계별 주요 예측 용매 및 촉매 2D 구조 비교 (ASKCOS vs Parrot).](figures/fig2_conditions_structures.png)
 
@@ -156,3 +156,16 @@
 | 모델 간 점수 직접 우열 비교 금지 | ASKCOS와 Parrot 점수를 분리 표기하고 용매·촉매 타당성으로 비교 | **준수** |
 | 가산점 추가 분석 반영 | MOPAC PM7 양자 계산(HOMO/LUMO·생성열) 및 BP/MP 물질 상태 분석 포함 | **준수** |
 | 과장 해석 금지 | 모델 출력을 실험 검증·실제 수율과 구분하고 한계 명시 | **준수** |
+
+---
+
+## 7. 참고문헌 (References)
+
+1. Genheden, S., Thakkar, A., Chadimová, V., Reymond, J.-L., Engkvist, O., & Bjerrum, E. (2020). AiZynthFinder: a fast, robust and flexible open-source software for retrosynthetic planning. *Journal of Cheminformatics*, 12(1), 70. (GitHub: https://github.com/MolecularAI/aizynthfinder)
+2. Schwaller Group. SynthEx (submission branch): LLM-assisted retrosynthetic planning framework. (GitHub: https://github.com/schwallergroup/synthex/tree/submission)
+3. Gao, H., Struble, T. J., Coley, C. W., Wang, Y., Green, W. H., & Jensen, K. F. (2018). Using machine learning to predict suitable conditions for organic reactions. *ACS Central Science*, 4(11), 1465–1476. (ASKCOS Context Recommender: https://gitlab.com/mlpds_mit/askcosv2/context_recommender)
+4. Wang, X., et al. (2023). Generic interpretable reaction condition predictions with open reaction condition datasets and unsupervised learning of reaction centre (Parrot). *Research*, 6, 0231. (GitHub: https://github.com/wangxr0526/Parrot)
+5. Schwaller, P., Vaucher, A. C., Laino, T., & Reymond, J.-L. (2021). Prediction of chemical reaction yields using deep learning (Yield-BERT / `rxn_yields`). *Machine Learning: Science and Technology*, 2(1), 015016. (GitHub: https://github.com/rxn4chemistry/rxn_yields)
+6. Probst, D., Schwaller, P., & Reymond, J.-L. (2022). Reaction classification and yield prediction using the differential reaction fingerprint DRFP. *Digital Discovery*, 1(2), 91–97. (GitHub: https://github.com/reymond-group/drfp)
+7. Stewart, J. J. P. (2013). Optimization of parameters for semiempirical methods VI: more modifications to the NDDO approximations and re-optimization of parameters (PM7, MOPAC). *Journal of Molecular Modeling*, 19(1), 1–32.
+8. National Center for Biotechnology Information (NCBI). PubChem Compound Database — Sumatriptan (CID 5358), Ethanol (CID 702), Acetonitrile (CID 6342), Formic acid (CID 284), Acetic acid (CID 176), Hydrochloric acid (CID 313). https://pubchem.ncbi.nlm.nih.gov/
