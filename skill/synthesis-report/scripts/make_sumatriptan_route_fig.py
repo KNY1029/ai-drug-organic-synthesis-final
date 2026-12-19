@@ -109,30 +109,9 @@ def main():
     ax1_l.axis("off")
     ax1_l.set_title("출발물질 (ZINC 재고): 아릴 히드라진 + 4-(디메틸아미노)부탄알", fontsize=11, fontweight="bold", color="#1A1A1A", pad=6)
 
-    # Draw red curved electron-pushing arrows on Step 1
-    if len(hydrazine_match) == 3 and len(aldehyde_match) == 2:
-        n_term = c1[hydrazine_match[2]]
-        c_carb = c1[aldehyde_match[0]]
-        o_carb = c1[aldehyde_match[1]]
-        # Arrow 1: Terminal NH2 lone pair -> Carbonyl C
-        arr1 = FancyArrowPatch(
-            (n_term[0], n_term[1] - 10), (c_carb[0], c_carb[1] - 10),
-            connectionstyle="arc3,rad=-0.28",
-            arrowstyle="-|>,head_length=7,head_width=4.5",
-            color="#D62728", lw=2.2, zorder=10
-        )
-        ax1_l.add_patch(arr1)
-        # Arrow 2: C=O pi bond -> O
-        mid_co = ((c_carb[0] + o_carb[0]) / 2, (c_carb[1] + o_carb[1]) / 2)
-        arr2 = FancyArrowPatch(
-            mid_co, (o_carb[0] + 8, o_carb[1] - 12),
-            connectionstyle="arc3,rad=-0.45",
-            arrowstyle="-|>,head_length=6,head_width=3.8",
-            color="#D62728", lw=2.0, zorder=10
-        )
-        ax1_l.add_patch(arr2)
-        ax1_l.text(0.5, 0.03, "빨간 화살표: 친핵성 아민(-NH₂)의 카보닐 탄소(C=O) 공격 및 π 전자 이동",
-                   transform=ax1_l.transAxes, ha="center", va="bottom", fontsize=9, color="#B22222", fontweight="bold")
+    # Clean ChemDraw-style route (curved-arrow electron pushing is shown cleanly in Fig 1b)
+    ax1_l.text(0.5, 0.03, "출발물질 2종 모두 ZINC 기본 재고 포함 (핵심 전자 이동 메커니즘은 그림 1b 참조)",
+               transform=ax1_l.transAxes, ha="center", va="bottom", fontsize=9, color="#444444")
 
     ax1_m = fig.add_subplot(gs[0, 1])
     ax1_m.axis("off")
@@ -155,31 +134,8 @@ def main():
     ax2_l.axis("off")
     ax2_l.set_title("히드라존 중간체 (Fischer 인돌 [3,3]-자리옮김 전구체)", fontsize=11, fontweight="bold", color="#0072B2", pad=6)
 
-    # Draw red curved arrows on Step 2 (beta-C -> ortho-C ring closure, N-N cleavage)
-    if len(f_exact) >= 6:
-        c_ortho = c3[f_exact[0]]
-        n_nh = c3[f_exact[2]]
-        n_im = c3[f_exact[3]]
-        c_ch2 = c3[f_exact[5]]
-        # Arrow 1: beta-CH2 (enehydrazine) -> ortho aryl C (new C-C bond)
-        arr3 = FancyArrowPatch(
-            c_ch2, c_ortho,
-            connectionstyle="arc3,rad=0.35",
-            arrowstyle="-|>,head_length=7,head_width=4.5",
-            color="#D62728", lw=2.2, zorder=10
-        )
-        ax2_l.add_patch(arr3)
-        # Arrow 2: N-N bond cleavage indicator
-        mid_nn = ((n_nh[0] + n_im[0]) / 2, (n_nh[1] + n_im[1]) / 2)
-        arr4 = FancyArrowPatch(
-            mid_nn, (n_im[0], n_im[1] - 18),
-            connectionstyle="arc3,rad=-0.45",
-            arrowstyle="-|>,head_length=6,head_width=3.8",
-            color="#D62728", lw=2.0, zorder=10
-        )
-        ax2_l.add_patch(arr4)
-        ax2_l.text(0.5, 0.03, "빨간 화살표: [3,3]-시그마트로피 자리옮김 (신규 C–C 형성 및 N–N 결합 절단)",
-                   transform=ax2_l.transAxes, ha="center", va="bottom", fontsize=9, color="#B22222", fontweight="bold")
+    ax2_l.text(0.5, 0.03, "산 촉매 조건에서 엔히드라진 형성 후 [3,3]-시그마트로피 자리옮김 진행 (그림 1b 참조)",
+               transform=ax2_l.transAxes, ha="center", va="bottom", fontsize=9, color="#444444")
 
     ax2_m = fig.add_subplot(gs[1, 1])
     ax2_m.axis("off")

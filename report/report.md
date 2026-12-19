@@ -56,7 +56,7 @@
 - **메커니즘 요약**:
   - **1단계**: 아릴 히드라진의 말단 질소가 알데히드의 카보닐 탄소를 친핵 공격한 뒤 탈수되어 C=N 결합(히드라존)을 형성한다.
   - **2단계**: 산 촉매 조건에서 히드라존이 엔히드라진으로 호변이성질화하고, [3,3]-시그마트로피 자리옮김(C–C 결합 형성, N–N 결합 절단)과 고리화·암모니아 이탈을 거쳐 인돌 고리가 완성된다.
-- **SynthEx 실행 및 실패 분석**: Solar Pro 4(`strategy_count=1`, `route_steps=2`)로 수마트립탄을 실행했으나, 전략 생성 직후 `checkpoint digest mismatch` 오류로 파이프라인이 중단되었다(실행 매니페스트 및 전략 원본 보존). 이는 LLM 기반 다단계 에이전트 파이프라인의 체크포인트 무결성 및 재현성 한계를 보여준다.
+- **SynthEx 실행 및 실패 분석**: Windows 줄바꿈(CRLF/LF) 체크포인트 해시 불일치 버그를 수정한 뒤 Solar Pro 4(`strategy_count=1`, `route_steps=2`)로 수마트립탄을 재실행한 결과, `strategies` 단계를 통과해 `routes` 단계에 진입했으나 `step S1`의 `break_bond(map_a=11, map_b=12)` 연산에서 `break_bond does not support aromatic bonds` 오류로 중단되었다. 나아가 *"인돌 방향족 고리를 유지하고 고리 바깥쪽 단일결합만 절단하라"*는 명시적 제약(`--constraint`)을 부여해 재시도했을 때도 Solar Pro 4가 동일한 방향족 결합(`map 11–12`) 절단을 반복 제안해 2회 시도를 모두 소진했다. 이는 ① SynthEx 내장 편집 연산자가 방향족 고리 절단(Fischer 인돌 역합성 등)을 지원하지 않는 구조적 한계와 ② LLM 에이전트의 원자 번호(atom map) 및 제약 조건 준수 한계를 동시에 보여준다.
 
 ---
 
@@ -146,7 +146,7 @@
 | 역할 | 모델 | 저장소 | 실행 여부 | 주요 한계 및 관찰 |
 | :--- | :--- | :--- | :---: | :--- |
 | 경로 | AiZynthFinder | `MolecularAI/aizynthfinder` | 실행 완료 | 정책 확률은 수율이 아니며, 2단계 Fischer 인돌 확률이 낮게(`0.0142`) 평가됨 |
-| 경로 | SynthEx | `schwallergroup/synthex` | 실패 기록 | Solar Pro 4 실행 중 `strategies.json` 체크포인트 다이제스트 불일치로 중단 |
+| 경로 | SynthEx | `schwallergroup/synthex` | 실패 분석 완료 | `routes` 단계에서 방향족 인돌 결합(`map 11–12`) 절단 불가(`break_bond` 한계) 및 제약 조건 미준수 확인 |
 | 조건 | ASKCOS | `mlpds_mit/askcosv2/context_recommender` | 실행 완료 | 온도 제공은 우수하나, 2단계 1위에서 필수 산 촉매가 누락됨 |
 | 조건 | Parrot | `wangxr0526/Parrot` | 실행 완료 | 산 촉매·용매 추천은 우수하나 공개 USPTO 설정에서 온도를 예측하지 않음 |
 | 수율 | Yield-BERT | `rxn4chemistry/rxn_yields` | 실행 완료 | Buchwald–Hartwig 학습 범위 밖 반응에도 숫자를 출력하므로 적용 판정 필수 |

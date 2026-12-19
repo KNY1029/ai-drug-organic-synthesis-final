@@ -93,11 +93,11 @@ def main():
     draw_atom(axA, p_h, "H", color="#555555", fontsize=11)
     draw_atom(axA, p_r, "R", color="#1A1A1A")
 
-    # 2 clean non-overlapping curved arrows (outside bonds!)
-    # Arrow 1: lone pair on NH2 -> carbonyl C (curving cleanly above)
-    curved_arrow(axA, (3.55, 2.55), (5.15, 2.18), rad=-0.38)
-    # Arrow 2: C=O pi bond -> O (curving cleanly to the right of C=O)
-    curved_arrow(axA, (5.58, 2.62), (5.68, 3.22), rad=0.45)
+    # 2 clean non-overlapping curved arrows (tight to start & end atoms/bonds!)
+    # Arrow 1: lone pair on NH2 -> carbonyl C
+    curved_arrow(axA, (3.56, 2.48), (5.26, 2.12), rad=-0.35)
+    # Arrow 2: C=O pi bond -> O
+    curved_arrow(axA, (5.50, 2.58), (5.56, 3.12), rad=0.40)
 
     # Reaction arrow
     axA.annotate("", xy=(9.55, 2.0), xytext=(7.55, 2.0),
@@ -176,16 +176,16 @@ def main():
     draw_atom(axB, p_c2, "C", fontsize=11.5)
     draw_atom(axB, p_r2, "R''", fontsize=11.5)
 
-    # 3 COMPLETE simultaneous cyclic curved arrows (all curving cleanly OUTSIDE/ALONG bonds, zero overlap!)
+    # 3 COMPLETE simultaneous cyclic curved arrows (tight to start & end atoms/bonds!)
     # Arrow 1: C=C (enehydrazine) -> ortho-C (new C-C bond formation)
     mid_cc = ((p_c1[0] + p_c2[0]) / 2, (p_c1[1] + p_c2[1]) / 2)
-    curved_arrow(axB, (mid_cc[0], mid_cc[1] + 0.16), (p_ortho[0] + 0.12, p_ortho[1] + 0.25), rad=0.35)
+    curved_arrow(axB, (mid_cc[0], mid_cc[1] + 0.08), (p_ortho[0] + 0.08, p_ortho[1] + 0.14), rad=0.32)
     # Arrow 2: Aryl ipso=ortho pi bond -> ipso-N1 bond (forming C=N)
     mid_ar = ((p_ipso[0] + p_ortho[0]) / 2, (p_ipso[1] + p_ortho[1]) / 2)
-    curved_arrow(axB, (mid_ar[0] + 0.12, mid_ar[1]), ((p_ipso[0] + p_n1[0]) / 2, p_ipso[1] + 0.18), rad=-0.35)
+    curved_arrow(axB, (mid_ar[0] + 0.06, mid_ar[1] - 0.04), ((p_ipso[0] + p_n1[0]) / 2 + 0.04, p_ipso[1] + 0.06), rad=-0.32)
     # Arrow 3: N1-N2 sigma bond -> N2-C1 bond (cleaving N-N)
     mid_nn = ((p_n1[0] + p_n2[0]) / 2, (p_n1[1] + p_n2[1]) / 2)
-    curved_arrow(axB, (mid_nn[0], mid_nn[1] - 0.16), (p_n2[0] + 0.35, p_n2[1] + 0.42), rad=0.40)
+    curved_arrow(axB, (mid_nn[0], mid_nn[1] - 0.08), (p_n2[0] + 0.24, p_n2[1] + 0.36), rad=0.38)
 
     # Reaction arrow
     axB.annotate("", xy=(9.45, 2.15), xytext=(7.25, 2.15),

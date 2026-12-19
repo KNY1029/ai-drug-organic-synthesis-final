@@ -1,0 +1,157 @@
+{
+  "format_version": "run-manifest-1.0",
+  "run_id": "6e4cab582a7e4427",
+  "target": "CNS(=O)(=O)Cc1ccc2[nH]cc(CCN(C)C)c2c1",
+  "target_id": "sumatriptan-solar-exocyclic",
+  "constraint": "Disconnect only at exocyclic single bonds (such as the sulfonamide or ethylamine side chain) and leave the aromatic indole ring intact.",
+  "input_sha256": "405b65ea50e52981dc4223eea26620b263d1989f92c6d44c8fb7bbc05b7bb123",
+  "config": {
+    "format_version": "synthex-config-1.0",
+    "profile": "manuscript",
+    "llm": {
+      "provider": "solar",
+      "model": "solar-pro4",
+      "use_vertex_ai": false,
+      "timeout_seconds": 180.0,
+      "max_attempts": 2,
+      "thinking_level": null
+    },
+    "agents": {
+      "strategy_count": 1,
+      "route_step_limit": 2,
+      "route_proposal_attempts": 2,
+      "edit_iteration_limit": 0,
+      "editor_turn_limit": 20,
+      "strategy_temperature": 0.1,
+      "route_temperature": 0.3,
+      "critic_temperature": 0.1,
+      "editor_temperature": 0.3,
+      "analyst_temperature": 0.3,
+      "strategy_thinking_level": null,
+      "route_thinking_level": null,
+      "critic_thinking_level": null,
+      "editor_thinking_level": null,
+      "analyst_thinking_level": null
+    },
+    "completion": {
+      "enabled": false,
+      "aizynthfinder_config": null,
+      "stocks": null,
+      "expansion_policies": null,
+      "filter_policies": null,
+      "budget": {
+        "max_transforms": 6,
+        "iteration_limit": 500,
+        "time_limit": 1200,
+        "return_first": true
+      }
+    },
+    "external_asset_manifest": null
+  },
+  "config_sha256": "42219d0ec900d1e96113711723f7551262239ebcbed02bc760098616691abea1",
+  "code_revision": "e4ff392ef0e9bdd58799922444901d6e76e5e6fd+dirty",
+  "dependency_versions": {
+    "synthex": "0.1.0",
+    "aizynthfinder": "4.4.1",
+    "google-genai": "1.75.0",
+    "pydantic": "2.13.4",
+    "rdkit": "2023.9.6"
+  },
+  "dependency_lock_sha256": "73279d5062067ab4c36eeb665882128fac1351a0a43bba3b3accfc53c5d4fc3f",
+  "provider": "solar",
+  "model": "solar-pro4",
+  "prompt_versions": {
+    "strategy_generator": "strategy-generator-v1",
+    "route_builder": "route-builder-reactionjson-v2",
+    "critic": "critic-v2-atom-accounting",
+    "editor": "editor-v1",
+    "analyst": "analyst-v1"
+  },
+  "prompt_sha256": {
+    "strategy_generator": "7d1576d28634c7ec5f2b6fa8965d3b0dcbb2f981a25674a0437ce73cc10370ec",
+    "route_builder": "30964ffc3e4e4f8012dc6dff32f538ba243c1a4b011f991014fa3627b142e48f",
+    "critic": "7a22d3f990d6973926d4daf6f0bffed06197a1c5ac72025c9ebd728c83513f9d",
+    "editor": "071f9055b023b0f2443f59d36ada60819841e923f1102a7710675059ed28b023",
+    "analyst": "66287e23f36fa03d13839cbd0a81046fb820f6772321a0105b141e0e03ea6d5d"
+  },
+  "external_assets": {},
+  "stage_configs": {
+    "strategies": {
+      "format_version": "synthex-config-1.0",
+      "profile": "manuscript",
+      "llm": {
+        "provider": "solar",
+        "model": "solar-pro4",
+        "use_vertex_ai": false,
+        "timeout_seconds": 180.0,
+        "max_attempts": 2,
+        "thinking_level": null
+      },
+      "agents": {
+        "strategy_count": 1,
+        "route_step_limit": 2,
+        "route_proposal_attempts": 2,
+        "edit_iteration_limit": 0,
+        "editor_turn_limit": 20,
+        "strategy_temperature": 0.1,
+        "route_temperature": 0.3,
+        "critic_temperature": 0.1,
+        "editor_temperature": 0.3,
+        "analyst_temperature": 0.3,
+        "strategy_thinking_level": null,
+        "route_thinking_level": null,
+        "critic_thinking_level": null,
+        "editor_thinking_level": null,
+        "analyst_thinking_level": null
+      },
+      "completion": {
+        "enabled": false,
+        "aizynthfinder_config": null,
+        "stocks": null,
+        "expansion_policies": null,
+        "filter_policies": null,
+        "budget": {
+          "max_transforms": 6,
+          "iteration_limit": 500,
+          "time_limit": 1200,
+          "return_first": true
+        }
+      },
+      "external_asset_manifest": null
+    }
+  },
+  "stage_config_sha256": {
+    "strategies": "42219d0ec900d1e96113711723f7551262239ebcbed02bc760098616691abea1"
+  },
+  "llm_usage": {
+    "calls": 3,
+    "input_tokens": 5160,
+    "cached_input_tokens": 0,
+    "output_tokens": 1274,
+    "thought_tokens": 0,
+    "total_tokens": 6434
+  },
+  "stage_durations_seconds": {
+    "strategies": 1.695562,
+    "routes": 10.769119
+  },
+  "status": "failed",
+  "current_stage": "routes",
+  "completed_stages": [
+    "strategies"
+  ],
+  "artifacts": {
+    "strategies": {
+      "path": "strategies.json",
+      "sha256": "622e7e0bbc234044d3b698701b6778adf90d1fc5ee1e6d6e64c59acf4274d0b9",
+      "parent_sha256": null
+    }
+  },
+  "failure": {
+    "stage": "routes",
+    "category": "ValueError",
+    "message": "every item in stage 'routes' failed; first failure was ValueError: Route Builder exhausted 2 proposals for step 1: ValueError: step S1: execute_ops failed: Op [0] break_bond: ValueError: break_bond does not support aromatic bonds; the bond between 10 and 11 is part of an aromatic ring, whose bond order is not integral. change_bond_order rejects it for the same reason and no operation kekulizes, so an aromatic ring cannot be taken apart. Disconnect at an exocyclic single bond instead, or choose a strategy that leaves the ring intact.\n  op_dict: {'op': 'break_bond', 'map_a': 11, 'map_b': 12}"
+  },
+  "created_at": "2026-12-19T02:04:41.581319+00:00",
+  "updated_at": "2026-12-19T02:04:54.154114+00:00"
+}
