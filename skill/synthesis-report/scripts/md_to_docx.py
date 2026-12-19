@@ -44,7 +44,7 @@ def setup(doc):
     sec.left_margin = sec.right_margin = Cm(2.2)
     sec.top_margin = sec.bottom_margin = Cm(1.8)
     normal = doc.styles["Normal"]
-    normal.font.size = Pt(10)
+    normal.font.size = Pt(11)
     set_font(normal)
     normal.paragraph_format.space_after = Pt(5)
     normal.paragraph_format.line_spacing = 1.15
@@ -74,8 +74,7 @@ def add_runs(par, text, size=None, color=None, bold=None):
             run, is_bold = par.add_run(part), False
         if is_bold or bold:
             run.bold = True
-        if size:
-            run.font.size = Pt(size)
+        run.font.size = Pt(size if size is not None else 11)
         if color is not None:
             run.font.color.rgb = color
     return par
@@ -135,7 +134,7 @@ def add_table(doc, rows):
     for i, h in enumerate(header):
         cell = table.rows[0].cells[i]
         cell.text = ""
-        add_runs(cell.paragraphs[0], h, size=9, bold=True)
+        add_runs(cell.paragraphs[0], h, size=11, bold=True)
         shade(cell, "D9EBEB")
     for r in body:
         cells = table.add_row().cells
@@ -144,7 +143,7 @@ def add_table(doc, rows):
             lines = v.split("<br>")
             for k, line in enumerate(lines):
                 par = cells[i].paragraphs[0] if k == 0 else cells[i].add_paragraph()
-                add_runs(par, line.strip(), size=9)
+                add_runs(par, line.strip(), size=11)
     widths = column_widths(rows)
     for j, w in enumerate(widths):
         table.columns[j].width = Cm(w)

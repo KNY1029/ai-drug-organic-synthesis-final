@@ -3,38 +3,99 @@
     "repo": "https://github.com/MolecularAI/aizynthfinder",
     "env": "aizynth-course",
     "status": "executed",
-    "note": "USPTO policy + ZINC stock, 2-step solved route (Route #2)"
+    "note": "USPTO policy + ZINC stock, 2-step solved route (Route #2)",
+    "installed_version_observed": "4.4.1",
+    "environment_snapshot": {
+      "name": "aizynth-course",
+      "rdkit": "2023.9.6"
+    },
+    "source_revision_observed": "21ff546d5f22331b078390a2f12dc04defc3f39c",
+    "source_revision_scope": "current local checkout; tracked files clean, course data/configs are untracked",
+    "execution_provenance": "Run output dated 2026-12-18; no AiZynthFinder run manifest records the revision. Version 4.4.1 is present in the current environment and in the contemporaneous SynthEx dependency manifest, but the exact AiZynthFinder checkout used for this route is not independently fingerprinted."
   },
   "SynthEx": {
     "repo": "https://github.com/schwallergroup/synthex/tree/submission",
     "env": "repos/SyntheX-submission/.venv",
-    "status": "not_executed_for_sumatriptan_yet",
-    "note": "Offline demo PASS; prior 2026-11-18 Solar Pro 4 live runs on aspirin failed/incomplete (preserved for failure analysis)"
+    "status": "executed_failed",
+    "note": "Three Solar Pro 4 plan attempts on Sumatriptan; final unconstrained run failed during route generation (42 calls). Separate manually authored RouteJSON rendered as YAML, but both steps remain solved=false; no complete route.",
+    "installed_version_observed": "0.1.0",
+    "source_revision_at_execution": "e4ff392ef0e9bdd58799922444901d6e76e5e6fd+dirty",
+    "runtime_versions_at_execution": {
+      "synthex": "0.1.0",
+      "aizynthfinder": "4.4.1",
+      "google-genai": "1.75.0",
+      "pydantic": "2.13.4",
+      "rdkit": "2023.9.6"
+    },
+    "execution_provenance": "Exact revision and dependency versions copied from synthex_full_8att_manifest.json (42-call run); the +dirty suffix indicates local source modifications."
   },
   "ASKCOS_context_recommender": {
     "repo": "https://gitlab.com/mlpds_mit/askcosv2/context_recommender",
     "env": "Docker (port 9901)",
     "status": "executed",
     "note": "Docker container context_recommender (port 9901), POST /api/v2/condition/FP, n_conditions=3",
-    "endpoint": "/api/v2/condition/FP"
+    "endpoint": "/api/v2/condition/FP",
+    "image_tag_observed": "askcos-context-recommender:1.0-cpu",
+    "image_id_observed": "sha256:bf0ea74e13c790460e5ae07431f3b8c178722e728904c0ecd82446b26ad7c85d",
+    "container_id_observed": "769e7c6d2271e03d40f9520a23624a031819178cf2f11910ed88a0a24ba0c147",
+    "container_created_at": "2026-11-13T14:49:18.328249774Z",
+    "container_started_at": "2026-12-17T16:47:35.905796695Z",
+    "source_revision_observed": "d3422bf7681d6dd62abec214ac2ddbb319d6031f",
+    "source_revision_scope": "current local checkout; tracked files clean; Docker image digest is the stronger runtime identifier",
+    "execution_provenance": "The active container was started before the saved 2026-12-18 predictions. The output JSON does not itself contain the image digest; container metadata was inspected during this audit."
   },
   "Parrot": {
     "repo": "https://github.com/wangxr0526/Parrot",
     "env": "parrot-env",
     "status": "executed",
-    "note": "configs/config_inference_use_uspto.yaml, CPU inference"
+    "note": "configs/config_inference_use_uspto.yaml, CPU inference",
+    "source_revision_observed": "0fb2325567e21011589641544e32427c8244e2a9",
+    "source_revision_scope": "current checkout plus tracked local modifications",
+    "tracked_worktree_patch_sha256": "86f579a842b2febf48aed94147798c60f2707ff34182d4966262c5a940a2e39e",
+    "environment_snapshot": {
+      "name": "parrot-env",
+      "pytorch": "1.13.1",
+      "transformers": "4.35.2",
+      "rdkit": "2026.03.6"
+    },
+    "execution_provenance": "Saved inference output is dated 2026-12-18. The local inference.py and models/utils.py modifications predate that output (last modified 2026-11-12); their current combined tracked patch hash is recorded, but the run did not archive a source hash."
   },
   "Yield-BERT": {
     "repo": "https://github.com/rxn4chemistry/rxn_yields",
     "env": "rxn-yields-env",
     "checkpoint": "buchwald_hartwig/FullCV_01_split_2768/checkpoint-1730-epoch-10",
     "status": "executed",
-    "note": "CPU inference + standardization inverse transform; out-of-domain (applicable=False)"
+    "note": "CPU inference + standardization inverse transform; out-of-domain (applicable=False)",
+    "package_version_observed": "rxn-yields 0.0.1 (editable/local install)",
+    "source_revision_observed": "d9e6b87ce1b881978490d68bfc00021e3b48127a",
+    "source_revision_scope": "current checkout plus tracked setup.py modification",
+    "tracked_worktree_patch_sha256": "6a6c08bf7854e4db877e16298ecfc4d3502c4da5756450a4e4dfe48dd15b042a",
+    "environment_snapshot": {
+      "name": "rxn-yields-env",
+      "torch": "1.13.1",
+      "transformers": "4.18.0",
+      "simpletransformers": "0.63.11",
+      "rdkit": "2024.3.5"
+    },
+    "execution_provenance": "The result JSON records the checkpoint but not a source or environment lock. Current local source snapshot and package versions are reported separately; setup.py has a tracked local modification."
   },
   "DRFP": {
     "repo": "https://github.com/reymond-group/drfp",
     "env": "drfp-env",
     "status": "executed",
-    "note": "2048-bit fingerprint (radius=3, rings=True, include_hydrogens=True); out-of-domain (applicable=False)"
+    "note": "2048-bit fingerprint (radius=3, rings=True, include_hydrogens=True); out-of-domain (applicable=False)",
+    "package_version_observed": "0.1.dev1+gf3b713446",
+    "source_revision_observed": "f3b713446a3c869d56d1f40ae4884e5ade796c83",
+    "source_revision_scope": "current local checkout is clean; installed version suffix matches the checkout commit prefix",
+    "environment_snapshot": {
+      "name": "drfp-env",
+      "rdkit": "2026.9.1"
+    },
+    "execution_provenance": "The saved result contains encoder parameters but no run manifest. The installed development version suffix identifies the same commit prefix as the current checkout; this is strong local version evidence, not an archived per-run lock."
+  },
+  "version_audit": {
+    "audit_date": "2026-12-19",
+    "method": "Read-only inspection of saved run manifests, local Git checkouts, Conda package records, and the active ASKCOS container; no model was rerun.",
+    "interpretation": "Exact execution provenance is marked separately from versions observed in the current local environment. A current checkout or package record alone does not prove it was identical at inference time."
   }
 }

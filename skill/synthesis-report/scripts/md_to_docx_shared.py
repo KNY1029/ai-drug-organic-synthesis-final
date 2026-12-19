@@ -1,135 +1,405 @@
+#!/usr/bin/env python3
 """
-공통 Markdown -> DOCX 변환 템플릿 (md_to_docx_template.py)
-
-- 맑은 고딕(Malgun Gothic) 기본 적용
-- --font-size 11 옵션으로 딥러닝기초 본문 11pt 고정 규칙 준수 가능
-- 제목(#, ##, ###), 인용(>), 불릿(-), 번호 목록, 간단한 마크다운 표(|...|) 및 이미지(![alt](path)) 지원
+Markdown-to-DOCX compiler matching the exact typography, color palette,
+paragraphing, and three-line booktabs table style of datamining-final-project:
+- Page margins: 0.65" all around (content width 7.20"), centered gray page-number footer
+- Fonts: Calibri (ASCII/Latin/numbers) + Malgun Gothic (Korean), 11.0pt body text
+- Title (# ): Centered 15.5pt Bold #1A1A1A; Subtitle (*...*): Centered 10.5pt Italic #2D3748
+- H1 (## ): 13.5pt Bold #1A1A1A with subtle bottom border (#D1D5DB)
+- H2 (### ): 10.8pt Bold #2D3748
+- Body paragraphs: 11.0pt #1A1A1A, line_spacing 1.12, space_after 4pt, inline **bold**/*italic*
+- Table titles (표 N. ... / Table N. ...): 9.0pt Bold #2D3748, keep_with_next
+- Tables: Three-line booktabs borders (no vertical lines), #E8EAED header, #FFFFFF body,
+  first column bold, repeating header (tblHeader), cantSplit, proportional widths = 7.20"
+- Figures (![caption](path)): Centered 6.25" width + centered 8.6pt Italic #4B5563 caption
 """
-from __future__ import annotations
-
 import argparse
 import re
 from pathlib import Path
 from docx import Document
-from docx.oxml import OxmlElement, parse_xml
-from docx.oxml.ns import nsdecls, qn
+from docx.enum.table import WD_ALIGN_VERTICAL, WD_TABLE_ALIGNMENT
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
 from docx.shared import Inches, Pt, RGBColor
 
+HEADER_BG = "E8EAED"
+BODY_BG = "FFFFFF"
+BORDER_COLOR = "D1D5DB"
+HEADER_BOTTOM_BORDER = "9CA3AF"
+TEXT_DARK = RGBColor(0x1A, 0x1A, 0x1A)
+H2_COLOR = RGBColor(0x2D, 0x37, 0x48)
+MUTED_GRAY = RGBColor(0x4B, 0x55, 0x63)
 
-IMG_RE = re.compile(r"^!\[(.*?)\]\((.*?)\)$")
+PAGE_MARGIN = Inches(0.65)
+CONTENT_WIDTH_IN = 7.20
+FIG_WIDTH = Inches(6.25)
 
 
-def set_font(run, name: str = "Malgun Gothic", size: float = 11.0, bold: bool = False, color=None):
-    run.font.name = name
+def set_run_font(run, size_pt: float, bold: bool = False, italic: bool = False, color: RGBColor = TEXT_DARK):
+    run.font.name = "Calibri"
+    run.font.size = Pt(size_pt)
+    run.font.bold = bold
+    run.font.italic = italic
+    run.font.color.rgb = color
     rPr = run._element.get_or_add_rPr()
     rFonts = rPr.find(qn("w:rFonts"))
     if rFonts is None:
         rFonts = OxmlElement("w:rFonts")
         rPr.append(rFonts)
-    rFonts.set(qn("w:eastAsia"), name)
-    rFonts.set(qn("w:ascii"), name)
-    rFonts.set(qn("w:hAnsi"), name)
-    run.font.size = Pt(size)
-    run.bold = bold
-    if color:
-        run.font.color.rgb = RGBColor(*color)
+    rFonts.set(qn("w:ascii"), "Calibri")
+    rFonts.set(qn("w:hAnsi"), "Calibri")
+    rFonts.set(qn("w:cs"), "Calibri")
+    rFonts.set(qn("w:eastAsia"), "Malgun Gothic")
 
 
-def add_markdown_table(doc: Document, table_lines: list[str], font_size: float):
-    rows = []
+def add_formatted_runs(p, text: str, size_pt: float, base_bold: bool = False, base_italic: bool = False, color: RGBColor = TEXT_DARK):
+    # Clean backticks around inline code/SMILES while keeping text clean
+    text = re.sub(r"`([^`]+)`", r"\1", text)
+    tokens = re.split(r"(\*\*.*?\*\*|\*[^*]+?\*)", text)
+    for tok in tokens:
+        if not tok:
+            continue
+        if tok.startswith("**") and tok.endswith("**") and len(tok) > 4:
+            r = p.add_run(tok[2:-2])
+            set_run_font(r, size_pt, bold=True, italic=base_italic, color=color)
+        elif tok.startswith("*") and tok.endswith("*") and len(tok) > 2:
+            r = p.add_run(tok[1:-1])
+            set_run_font(r, size_pt, bold=base_bold, italic=True, color=color)
+        else:
+            r = p.add_run(tok)
+            set_run_font(r, size_pt, bold=base_bold, italic=base_italic, color=color)
+
+
+def set_cell_bg(cell, color_hex: str):
+    tcPr = cell._tc.get_or_add_tcPr()
+    shd = OxmlElement("w:shd")
+    shd.set(qn("w:val"), "clear")
+    shd.set(qn("w:color"), "auto")
+    shd.set(qn("w:fill"), color_hex)
+    tcPr.append(shd)
+
+
+def set_cell_margins(cell, top=38, bottom=38, left=70, right=70):
+    tcPr = cell._tc.get_or_add_tcPr()
+    tcMar = OxmlElement("w:tcMar")
+    for m, v in (("top", top), ("bottom", bottom), ("left", left), ("right", right)):
+        node = OxmlElement(f"w:{m}")
+        node.set(qn("w:w"), str(v))
+        node.set(qn("w:type"), "dxa")
+        tcMar.append(node)
+    tcPr.append(tcMar)
+
+
+def set_table_borders(table):
+    tblPr = table._tbl.tblPr
+    borders = OxmlElement("w:tblBorders")
+    for side, val, sz, col in (
+        ("top", "single", "6", HEADER_BOTTOM_BORDER),
+        ("bottom", "single", "6", HEADER_BOTTOM_BORDER),
+        ("insideH", "single", "4", BORDER_COLOR),
+        ("left", "none", "0", "auto"),
+        ("right", "none", "0", "auto"),
+        ("insideV", "none", "0", "auto"),
+    ):
+        el = OxmlElement(f"w:{side}")
+        el.set(qn("w:val"), val)
+        el.set(qn("w:sz"), sz)
+        el.set(qn("w:space"), "0")
+        el.set(qn("w:color"), col)
+        borders.append(el)
+    tblPr.append(borders)
+
+
+def set_cell_bottom_border(cell, color_hex=HEADER_BOTTOM_BORDER, sz="8"):
+    tcPr = cell._tc.get_or_add_tcPr()
+    tcBorders = OxmlElement("w:tcBorders")
+    bottom = OxmlElement("w:bottom")
+    bottom.set(qn("w:val"), "single")
+    bottom.set(qn("w:sz"), sz)
+    bottom.set(qn("w:space"), "0")
+    bottom.set(qn("w:color"), color_hex)
+    tcBorders.append(bottom)
+    tcPr.append(tcBorders)
+
+
+def set_row_cant_split(row):
+    trPr = row._tr.get_or_add_trPr()
+    trPr.append(OxmlElement("w:cantSplit"))
+
+
+def set_row_header(row):
+    trPr = row._tr.get_or_add_trPr()
+    trPr.append(OxmlElement("w:tblHeader"))
+
+
+def add_footer(doc):
+    for section in doc.sections:
+        footer = section.footer
+        p = footer.paragraphs[0]
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        r1 = p.add_run("AI신약 유기합성학 기말 프로젝트 — 수마트립탄(Sumatriptan) 합성 경로·조건·수율 분석  |  Page ")
+        set_run_font(r1, 8.0, color=MUTED_GRAY)
+        fld = OxmlElement("w:fldSimple")
+        fld.set(qn("w:instr"), "PAGE")
+        p._p.append(fld)
+
+
+def compute_col_widths(headers: list[str], rows: list[list[str]]) -> list[Inches]:
+    n = len(headers)
+    weights = []
+    for c in range(n):
+        max_len = max([len(headers[c])] + [len(r[c]) if c < len(r) else 1 for r in rows])
+        # Dampen extreme column ratios so narrow and wide columns stay balanced
+        w = max(0.75, min(2.8, (max_len ** 0.58) * 0.32))
+        weights.append(w)
+    total_w = sum(weights)
+    return [Inches(CONTENT_WIDTH_IN * w / total_w) for w in weights]
+
+
+def add_markdown_table(doc: Document, table_lines: list[str], table_font_pt: float = 9.2):
+    parsed = []
+    alignments = []
     for idx, line in enumerate(table_lines):
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if idx == 1 and all(set(c) <= set("-: ") for c in cells):
+        if idx == 1 and all(re.match(r"^:?-{2,}:?$", c) for c in cells):
+            for c in cells:
+                if c.startswith(":") and c.endswith(":"):
+                    alignments.append(WD_ALIGN_PARAGRAPH.CENTER)
+                elif c.endswith(":"):
+                    alignments.append(WD_ALIGN_PARAGRAPH.RIGHT)
+                else:
+                    alignments.append(WD_ALIGN_PARAGRAPH.LEFT)
             continue
-        rows.append(cells)
-    if not rows:
+        parsed.append(cells)
+    if not parsed:
         return
-    cols = max(len(r) for r in rows)
-    table = doc.add_table(rows=len(rows), cols=cols)
-    table.style = "Table Grid"
-    for r_idx, row in enumerate(rows):
-        for c_idx in range(cols):
-            text = row[c_idx] if c_idx < len(row) else ""
-            cell = table.cell(r_idx, c_idx)
-            # Academic table style: light neutral gray header (#E8EAED) + pure white body rows
-            if r_idx == 0:
-                cell._tc.get_or_add_tcPr().append(parse_xml(f'<w:shd {nsdecls("w")} w:fill="E8EAED"/>'))
+    headers = parsed[0]
+    rows = parsed[1:]
+    if not alignments:
+        alignments = [WD_ALIGN_PARAGRAPH.LEFT] * len(headers)
+
+    col_widths = compute_col_widths(headers, rows)
+    table = doc.add_table(rows=1, cols=len(headers))
+    table.alignment = WD_TABLE_ALIGNMENT.CENTER
+    table.autofit = False
+    tblPr = table._tbl.tblPr
+    layout = OxmlElement("w:tblLayout")
+    layout.set(qn("w:type"), "fixed")
+    tblPr.append(layout)
+    set_table_borders(table)
+
+    hdr = table.rows[0]
+    set_row_cant_split(hdr)
+    set_row_header(hdr)
+    for i, h in enumerate(headers):
+        cell = hdr.cells[i]
+        cell.width = col_widths[i]
+        cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
+        set_cell_bg(cell, HEADER_BG)
+        set_cell_margins(cell, top=46, bottom=46, left=68, right=68)
+        set_cell_bottom_border(cell)
+        p = cell.paragraphs[0]
+        p.paragraph_format.space_before = Pt(0)
+        p.paragraph_format.space_after = Pt(0)
+        p.paragraph_format.keep_with_next = True
+        if i < len(alignments):
+            p.alignment = alignments[i]
+        add_formatted_runs(p, h, table_font_pt, base_bold=True, color=TEXT_DARK)
+
+    keep_all = len(rows) <= 8
+    for r_idx, r_data in enumerate(rows):
+        row = table.add_row()
+        set_row_cant_split(row)
+        for i in range(len(headers)):
+            val = r_data[i] if i < len(r_data) else ""
+            cell = row.cells[i]
+            cell.width = col_widths[i]
+            cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
+            set_cell_bg(cell, BODY_BG)
+            set_cell_margins(cell, top=36, bottom=36, left=68, right=68)
             p = cell.paragraphs[0]
-            run = p.add_run(re.sub(r"\*\*(.*?)\*\*", r"\1", text))
-            set_font(run, size=max(font_size - 1.0, 9.0), bold=(r_idx == 0), color=(26, 26, 26))
+            p.paragraph_format.space_before = Pt(0)
+            p.paragraph_format.space_after = Pt(0)
+            p.paragraph_format.line_spacing = 1.06
+            if keep_all and r_idx < len(rows) - 1:
+                p.paragraph_format.keep_with_next = True
+            if i < len(alignments):
+                p.alignment = alignments[i]
+            add_formatted_runs(p, val.replace("<br>", "\n"), table_font_pt, base_bold=(i == 0), color=TEXT_DARK)
+
+    spacer = doc.add_paragraph()
+    spacer.paragraph_format.space_before = Pt(0)
+    spacer.paragraph_format.space_after = Pt(3)
 
 
-def convert(md_path: Path, docx_path: Path, body_size: float = 11.0):
+def convert(md_path: Path, docx_path: Path, body_size: float = 11.0, table_size: float = 9.2):
     doc = Document()
+    normal = doc.styles["Normal"]
+    normal.font.name = "Calibri"
+    normal.font.size = Pt(body_size)
+    rPr = normal._element.get_or_add_rPr()
+    rFonts = rPr.find(qn("w:rFonts"))
+    if rFonts is None:
+        rFonts = OxmlElement("w:rFonts")
+        rPr.append(rFonts)
+    rFonts.set(qn("w:ascii"), "Calibri")
+    rFonts.set(qn("w:hAnsi"), "Calibri")
+    rFonts.set(qn("w:eastAsia"), "Malgun Gothic")
+
     for section in doc.sections:
-        section.top_margin = Inches(0.8)
-        section.bottom_margin = Inches(0.8)
-        section.left_margin = Inches(0.85)
-        section.right_margin = Inches(0.85)
+        section.top_margin = PAGE_MARGIN
+        section.bottom_margin = PAGE_MARGIN
+        section.left_margin = PAGE_MARGIN
+        section.right_margin = PAGE_MARGIN
+        section.footer_distance = Inches(0.35)
+
+    add_footer(doc)
 
     lines = md_path.read_text(encoding="utf-8").splitlines()
+    base_dir = md_path.parent
     i = 0
+    seen_title = False
+
     while i < len(lines):
-        s = lines[i].strip()
-        if s.startswith("|") and s.endswith("|"):
-            tbl = []
-            while i < len(lines) and lines[i].strip().startswith("|") and lines[i].strip().endswith("|"):
-                tbl.append(lines[i])
-                i += 1
-            add_markdown_table(doc, tbl, body_size)
+        raw = lines[i]
+        stripped = raw.strip()
+
+        if not stripped or stripped == "---":
+            i += 1
             continue
+
+        # Markdown table block
+        if stripped.startswith("|") and i + 1 < len(lines) and lines[i + 1].strip().startswith("|"):
+            tbl_lines = []
+            while i < len(lines) and lines[i].strip().startswith("|"):
+                tbl_lines.append(lines[i])
+                i += 1
+            add_markdown_table(doc, tbl_lines, table_font_pt=table_size)
+            continue
+
+        # Document Title (# ...)
+        if stripped.startswith("# "):
+            p = doc.add_paragraph()
+            p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            p.paragraph_format.space_before = Pt(0)
+            p.paragraph_format.space_after = Pt(2)
+            p.paragraph_format.keep_with_next = True
+            add_formatted_runs(p, stripped[2:].strip(), 15.5, base_bold=True, color=TEXT_DARK)
+            seen_title = True
+            i += 1
+            continue
+
+        # Centered subtitle immediately following title (*...*)
+        if seen_title and stripped.startswith("*") and stripped.endswith("*") and not stripped.startswith("**"):
+            p = doc.add_paragraph()
+            p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            p.paragraph_format.space_before = Pt(0)
+            p.paragraph_format.space_after = Pt(8)
+            add_formatted_runs(p, stripped[1:-1].strip(), 10.5, base_italic=True, color=H2_COLOR)
+            seen_title = False
+            i += 1
+            continue
+        seen_title = False
+
+        # H1 (## ...)
+        if stripped.startswith("## "):
+            p = doc.add_paragraph()
+            p.paragraph_format.space_before = Pt(10)
+            p.paragraph_format.space_after = Pt(3)
+            p.paragraph_format.keep_with_next = True
+            add_formatted_runs(p, stripped[3:].strip(), 13.5, base_bold=True, color=TEXT_DARK)
+            pPr = p._p.get_or_add_pPr()
+            pBdr = OxmlElement("w:pBdr")
+            bottom = OxmlElement("w:bottom")
+            bottom.set(qn("w:val"), "single")
+            bottom.set(qn("w:sz"), "6")
+            bottom.set(qn("w:space"), "2")
+            bottom.set(qn("w:color"), BORDER_COLOR)
+            pBdr.append(bottom)
+            pPr.append(pBdr)
+            i += 1
+            continue
+
+        # H2 (### ...)
+        if stripped.startswith("### "):
+            p = doc.add_paragraph()
+            p.paragraph_format.space_before = Pt(7)
+            p.paragraph_format.space_after = Pt(2)
+            p.paragraph_format.keep_with_next = True
+            add_formatted_runs(p, stripped[4:].strip(), 10.8, base_bold=True, color=H2_COLOR)
+            i += 1
+            continue
+
+        # Figure (![caption](path))
+        m_img = re.match(r"^!\[(.*?)\]\((.*?)\)(?:\{.*\})?$", stripped)
+        if m_img:
+            cap, rel_path = m_img.group(1).strip(), m_img.group(2).strip()
+            img_path = (base_dir / rel_path).resolve()
+            if img_path.exists():
+                p_img = doc.add_paragraph()
+                p_img.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                p_img.paragraph_format.space_before = Pt(4)
+                p_img.paragraph_format.space_after = Pt(0)
+                p_img.paragraph_format.keep_with_next = True
+                p_img.add_run().add_picture(str(img_path), width=FIG_WIDTH)
+            if cap:
+                p_cap = doc.add_paragraph()
+                p_cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                p_cap.paragraph_format.space_before = Pt(2)
+                p_cap.paragraph_format.space_after = Pt(6)
+                add_formatted_runs(p_cap, cap, 8.6, base_italic=True, color=MUTED_GRAY)
+            i += 1
+            continue
+
+        # Table title (표 N. ... or Table N. ...)
+        if re.match(r"^(표|Table)\s*\d+[\.\:]", stripped):
+            p = doc.add_paragraph()
+            p.paragraph_format.space_before = Pt(5)
+            p.paragraph_format.space_after = Pt(2)
+            p.paragraph_format.keep_with_next = True
+            add_formatted_runs(p, stripped, 9.0, base_bold=True, color=H2_COLOR)
+            i += 1
+            continue
+
+        # Indented card / bullet item (- **Label**: text or 1. text)
+        m_bullet = re.match(r"^(?:[-*•]|\d+\.)\s+(.*)$", stripped)
+        if m_bullet:
+            p = doc.add_paragraph()
+            p.paragraph_format.space_before = Pt(1.5)
+            p.paragraph_format.space_after = Pt(3.5)
+            p.paragraph_format.line_spacing = 1.12
+            p.paragraph_format.left_indent = Inches(0.14)
+            p.paragraph_format.keep_together = True
+            prefix = "•  " if stripped[0] in "-*•" else stripped.split()[0] + "  "
+            r_pre = p.add_run(prefix)
+            set_run_font(r_pre, body_size, bold=True, color=H2_COLOR)
+            add_formatted_runs(p, m_bullet.group(1), body_size, color=TEXT_DARK)
+            i += 1
+            continue
+
+        # Standard flowing academic body paragraph (11.0pt)
+        p = doc.add_paragraph()
+        p.paragraph_format.space_before = Pt(1)
+        p.paragraph_format.space_after = Pt(4)
+        p.paragraph_format.line_spacing = 1.12
+        p.paragraph_format.keep_together = True
+        add_formatted_runs(p, stripped, body_size, color=TEXT_DARK)
         i += 1
 
-        if s in ("", "---"):
-            continue
-        m_img = IMG_RE.match(s)
-        if m_img:
-            alt, rel = m_img.groups()
-            img_path = (md_path.parent / rel).resolve()
-            if img_path.exists():
-                p = doc.add_paragraph()
-                p.add_run().add_picture(str(img_path), width=Inches(5.8))
-                if alt:
-                    cap = doc.add_paragraph()
-                    set_font(cap.add_run(alt), size=9.5, color=(71, 85, 105))
-            continue
-
-        if s.startswith("# "):
-            p = doc.add_paragraph()
-            p.paragraph_format.space_after = Pt(8)
-            set_font(p.add_run(s[2:].strip()), size=body_size + 5.0, bold=True, color=(27, 54, 93))
-        elif s.startswith("## "):
-            p = doc.add_paragraph()
-            p.paragraph_format.space_before = Pt(8)
-            p.paragraph_format.space_after = Pt(4)
-            set_font(p.add_run(s[3:].strip()), size=body_size + 2.5, bold=True, color=(44, 82, 130))
-        elif s.startswith("### "):
-            p = doc.add_paragraph()
-            p.paragraph_format.space_before = Pt(6)
-            p.paragraph_format.space_after = Pt(3)
-            set_font(p.add_run(s[4:].strip()), size=body_size + 1.0, bold=True, color=(30, 41, 59))
-        elif s.startswith("- "):
-            p = doc.add_paragraph()
-            p.paragraph_format.left_indent = Inches(0.25)
-            p.paragraph_format.first_line_indent = Inches(-0.15)
-            p.paragraph_format.line_spacing = 1.2
-            set_font(p.add_run("• " + re.sub(r"\*\*(.*?)\*\*", r"\1", s[2:])), size=body_size)
-        else:
-            p = doc.add_paragraph()
-            p.paragraph_format.line_spacing = 1.2
-            set_font(p.add_run(re.sub(r"\*\*(.*?)\*\*", r"\1", s)), size=body_size)
-
-    doc.save(docx_path)
-    print(f"[md_to_docx] Saved {docx_path} (body={body_size}pt)")
+    docx_path.parent.mkdir(parents=True, exist_ok=True)
+    doc.save(str(docx_path))
+    print(f"[md_to_docx_shared] Saved {docx_path} (Data Mining style, body={body_size}pt, table={table_size}pt)")
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description="Convert Markdown report to DOCX.")
-    parser.add_argument("input_md", type=Path)
-    parser.add_argument("output_docx", type=Path)
-    parser.add_argument("--font-size", type=float, default=11.0, help="Body font size in pt (default: 11.0)")
-    args = parser.parse_args()
-    convert(args.input_md, args.output_docx, args.font_size)
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("input_md", type=Path)
+    ap.add_argument("output_docx", type=Path)
+    ap.add_argument("--font-size", type=float, default=11.0)
+    ap.add_argument("--table-font-size", type=float, default=9.2)
+    args = ap.parse_args()
+    convert(args.input_md, args.output_docx, body_size=args.font_size, table_size=args.table_font_size)
     return 0
 
 

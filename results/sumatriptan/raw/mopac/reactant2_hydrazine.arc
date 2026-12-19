@@ -3,11 +3,11 @@
                      SUMMARY OF  PM7 CALCULATION
 
                                                        MOPAC v23.2.5 Windows
-                                                       Fri Dec 18 02:48:53 2026
+                                                       Sat Dec 19 06:03:12 2026
 
            Empirical Formula: C8 H13 N3 O2 S  =    27 atoms
 
- PM7 OPT CHARGE=0
+ PM7 OPT GRAPHF CHARGE=0
  reactant2_hydrazine PM7 geometry optimization and HOMO/LUMO
 
 
@@ -32,12 +32,12 @@
             H    16    H    20     5.32222
             H    22    H    27     4.36058
           SCF CALCULATIONS        =         53
-          WALL-CLOCK TIME         =      0.521 SECONDS
-          COMPUTATION TIME        =      0.984 SECONDS
+          WALL-CLOCK TIME         =      0.508 SECONDS
+          COMPUTATION TIME        =      0.812 SECONDS
 
 
           FINAL GEOMETRY OBTAINED
- PM7 OPT CHARGE=0
+ PM7 OPT GRAPHF CHARGE=0
  reactant2_hydrazine PM7 geometry optimization and HOMO/LUMO
 
   C    -2.22276210 +1   1.37834639 +1  -1.23142005 +1

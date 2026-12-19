@@ -3,11 +3,11 @@
                      SUMMARY OF  PM7 CALCULATION
 
                                                        MOPAC v23.2.5 Windows
-                                                       Fri Dec 18 02:48:52 2026
+                                                       Sat Dec 19 06:03:12 2026
 
            Empirical Formula: C6 H13 N O  =    21 atoms
 
- PM7 OPT CHARGE=0
+ PM7 OPT GRAPHF CHARGE=0
  reactant1_aldehyde PM7 geometry optimization and HOMO/LUMO
 
 
@@ -32,12 +32,12 @@
             H    19    H    10     4.98131
             H    16    H    21     3.17756
           SCF CALCULATIONS        =         76
-          WALL-CLOCK TIME         =      0.507 SECONDS
-          COMPUTATION TIME        =      0.500 SECONDS
+          WALL-CLOCK TIME         =      0.389 SECONDS
+          COMPUTATION TIME        =      0.453 SECONDS
 
 
           FINAL GEOMETRY OBTAINED
- PM7 OPT CHARGE=0
+ PM7 OPT GRAPHF CHARGE=0
  reactant1_aldehyde PM7 geometry optimization and HOMO/LUMO
 
   C    -1.74107913 +1  -0.02736902 +1   1.81331254 +1

@@ -1,4 +1,4 @@
-PM7 OPT CHARGE=0
+PM7 OPT GRAPHF CHARGE=0
 reactant1_aldehyde PM7 geometry optimization and HOMO/LUMO
 
 C     -1.81401 1     0.09660 1     1.80702 1

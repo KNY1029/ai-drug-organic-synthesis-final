@@ -3,11 +3,11 @@
                      SUMMARY OF  PM7 CALCULATION
 
                                                        MOPAC v23.2.5 Windows
-                                                       Fri Dec 18 02:48:56 2026
+                                                       Sat Dec 19 06:03:11 2026
 
            Empirical Formula: C14 H21 N3 O2 S  =    41 atoms
 
- PM7 OPT CHARGE=0
+ PM7 OPT GRAPHF CHARGE=0
  sumatriptan PM7 geometry optimization and HOMO/LUMO
 
 
@@ -32,12 +32,12 @@
             H    29    H    21     7.59786
             H    23    H    25     5.12024
           SCF CALCULATIONS        =        134
-          WALL-CLOCK TIME         =      2.777 SECONDS
-          COMPUTATION TIME        =      5.047 SECONDS
+          WALL-CLOCK TIME         =      2.725 SECONDS
+          COMPUTATION TIME        =      5.438 SECONDS
 
 
           FINAL GEOMETRY OBTAINED
- PM7 OPT CHARGE=0
+ PM7 OPT GRAPHF CHARGE=0
  sumatriptan PM7 geometry optimization and HOMO/LUMO
 
   C     3.11030739 +1   1.65492091 +1  -0.69691383 +1
