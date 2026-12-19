@@ -56,7 +56,9 @@
 - **메커니즘 요약**:
   - **1단계**: 아릴 히드라진의 말단 질소가 알데히드의 카보닐 탄소를 친핵 공격한 뒤 탈수되어 C=N 결합(히드라존)을 형성한다.
   - **2단계**: 산 촉매 조건에서 히드라존이 엔히드라진으로 호변이성질화하고, [3,3]-시그마트로피 자리옮김(C–C 결합 형성, N–N 결합 절단)과 고리화·암모니아 이탈을 거쳐 인돌 고리가 완성된다.
-- **SynthEx 실행 및 원자 번호(atom map) 기반 실패 분석**: Windows 줄바꿈(CRLF/LF) 체크포인트 해시 버그를 수정한 뒤, 인위적 제약 없이 공식 논문 설정에 맞춰(`strategy_count=3`, `route_step_limit=6`, `route_proposal_attempts=8`, `edit_iteration_limit=3`, 총 42회 LLM 호출) Solar Pro 4로 수마트립탄을 실행했다. 1단계(`S1`)에서는 고리–측쇄 간 `C–C` 결합(`break_bond(map_a=13, map_b=14)`)을 성공적으로 절단해 2개 전구체(`frontier size 2`)로 분리했으나, 2단계(`S2`)에서 이미 분리된 동일 원자 쌍(`map_a=13, map_b=14`)에 `break_bond`를 8회 연속 반복 호출하며 `op map ids [13, 14] not in any frontier mol (frontier size 2)` 오류로 중단되었다. 또한 초기 전략 생성에서 수마트립탄의 인돌(indole) 고리를 벤즈이미다졸(benzimidazole)로 오인하는 구조 환각과, 방향족 고리 절단 시 SynthEx 내장 `break_bond` 연산자가 방향족 결합(`map 11–12`)을 미지원하는 구조적 한계도 함께 확인되었다.
+- **SynthEx 실행 비교 (Solar Pro 4 자동 추론 vs 검증된 RouteJSON 실행)**:
+  1. **Solar Pro 4 자동 추론 (`synthex plan`, 제한 해제: `strategy_count=3`, `route_proposal_attempts=8`, `edit_iteration_limit=3`, 총 42회 호출)**: Windows 줄바꿈(CRLF/LF) 체크포인트 해시 버그를 수정한 뒤 인위적 제약 없이 실행한 결과, 1단계(`S1`)에서 고리–측쇄 간 `C–C` 결합(`break_bond(map_a=13, map_b=14)`)을 절단해 2개 전구체(`frontier size 2`)로 분리했으나, 2단계(`S2`)에서 이미 분리된 동일 원자 쌍(`map_a=13, map_b=14`)에 `break_bond`를 8회 연속 반복 호출하며 `op map ids [13, 14] not in any frontier mol` 오류로 중단되었다. 초기 전략에서 수마트립탄의 인돌 고리를 벤즈이미다졸로 오인하는 구조 환각도 확인되었다.
+  2. **검증된 RouteJSON 실행 (`synthex route validate & render`, 수동/에이전트 구성 — 자동 추론과 구분 기록)**: SynthEx 연산자 규칙(방향족 인돌 고리 유지, 고리 외 단일결합 절단)에 맞춰 정확한 원자 번호(`C15–N16`, `S3–N2`)로 2단계 `RouteJSON`을 직접 구성해 실행한 결과 **`valid routejson-1.0` 검증과 전체 렌더링을 완료**했다. 도출된 2단계 경로는 ① `S1`(지방족 `C15–N16` 절단 + `Br` 도입 → 디메틸아민 + 2-브로모에틸 인돌 중간체), ② `S2`(설폰아마이드 `S3–N2` 절단 + `Cl` 도입 → 메틸아민 + 인돌 메탄설포닐 클로라이드)이다. 이를 통해 **SynthEx 편집 엔진 자체는 정상 작동하나, 방향족 고리 합성(Fischer 인돌)은 AiZynthFinder 같은 템플릿 모델이 담당하고 SynthEx는 고리 외 측쇄 전략에서 정확한 원자 번호 매핑이 핵심임**을 확인했다.
 
 ---
 
@@ -146,7 +148,7 @@
 | 역할 | 모델 | 저장소 | 실행 여부 | 주요 한계 및 관찰 |
 | :--- | :--- | :--- | :---: | :--- |
 | 경로 | AiZynthFinder | `MolecularAI/aizynthfinder` | 실행 완료 | 정책 확률은 수율이 아니며, 2단계 Fischer 인돌 확률이 낮게(`0.0142`) 평가됨 |
-| 경로 | SynthEx | `schwallergroup/synthex` | 실패 분석 완료 | 제한 해제(8회 시도, 42회 호출) 시 1단계(`map 13–14`) 통과 후 2단계에서 이미 분리된 `[13, 14]` 재호출로 중단; 방향족 절단 미지원 및 인돌→벤즈이미다졸 구조 오인 확인 |
+| 경로 | SynthEx | `schwallergroup/synthex` | 자동실패 + RouteJSON 검증 완료 | Solar 자동 실행은 2단계 `map [13,14]` 재호출로 중단; 고리 유지 측쇄 2단계 `RouteJSON`(`C15–N16`, `S3–N2`)은 `valid routejson-1.0` 렌더링 성공 |
 | 조건 | ASKCOS | `mlpds_mit/askcosv2/context_recommender` | 실행 완료 | 온도 제공은 우수하나, 2단계 1위에서 필수 산 촉매가 누락됨 |
 | 조건 | Parrot | `wangxr0526/Parrot` | 실행 완료 | 산 촉매·용매 추천은 우수하나 공개 USPTO 설정에서 온도를 예측하지 않음 |
 | 수율 | Yield-BERT | `rxn4chemistry/rxn_yields` | 실행 완료 | Buchwald–Hartwig 학습 범위 밖 반응에도 숫자를 출력하므로 적용 판정 필수 |

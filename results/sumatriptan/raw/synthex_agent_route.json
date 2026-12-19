@@ -1,0 +1,52 @@
+{
+  "format_version": "routejson-1.0",
+  "target": "[CH3:1][NH:2][S:3](=[O:4])(=[O:5])[CH2:6][c:7]1[cH:8][cH:9][c:10]2[nH:11][cH:12][c:13]([CH2:14][CH2:15][N:16]([CH3:17])[CH3:18])[c:19]2[cH:20]1",
+  "metadata": {
+    "author": "Antigravity (verified RouteJSON)",
+    "note": "Chemically valid 2-step exocyclic retrosynthesis keeping the aromatic indole ring intact"
+  },
+  "steps": [
+    {
+      "id": "S1",
+      "kind": "key",
+      "description": "SN2 N-alkylation of dimethylamine with the 3-(2-bromoethyl)indole sulfonamide precursor",
+      "conditions": "HN(CH3)2, K2CO3, EtOH or MeCN, 50 C",
+      "rationale": "Disconnect the exocyclic aliphatic C-N single bond of the N,N-dimethylaminoethyl side chain to give dimethylamine and the 2-bromoethyl indole intermediate.",
+      "operations": [
+        {
+          "op": "break_bond",
+          "map_a": 15,
+          "map_b": 16
+        },
+        {
+          "op": "add_group",
+          "map_idx": 15,
+          "fragment_smiles": "*Br",
+          "order": 1
+        }
+      ],
+      "metadata": {}
+    },
+    {
+      "id": "S2",
+      "kind": "key",
+      "description": "Sulfonamide S-N bond formation between the indole methanesulfonyl chloride and methylamine",
+      "conditions": "CH3NH2, Et3N, DCM, 0-25 C",
+      "rationale": "Disconnect the exocyclic sulfonamide S-N single bond to yield methylamine and the corresponding methanesulfonyl chloride.",
+      "operations": [
+        {
+          "op": "break_bond",
+          "map_a": 3,
+          "map_b": 2
+        },
+        {
+          "op": "add_group",
+          "map_idx": 3,
+          "fragment_smiles": "*Cl",
+          "order": 1
+        }
+      ],
+      "metadata": {}
+    }
+  ]
+}

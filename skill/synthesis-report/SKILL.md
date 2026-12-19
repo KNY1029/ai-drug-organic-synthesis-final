@@ -169,3 +169,28 @@ report/
 - **문체 및 분량**: 문단은 1~3문장으로 압축하고, 전체 20쪽 이하를 유지하며 과장 표현(`100%`, `완벽한` 등)을 금지한다.
 - **DOCX 호환 기호 규칙 (LaTeX 금지)**: Word 변환 시 깨지므로 `$...$`, `\text{...}` 같은 LaTeX 수식 문법을 절대 쓰지 않고, 유니코드 화학식(`ZnCl₂`, `H₂O`, `NH₃`, `C–N`, `×`)으로 직접 표기한다.
 - **표 6열 이하 · 본문 로컬 경로 금지 · 참고문헌 필수**: Word 가로 폭 가독성을 위해 표는 가능한 6열 이하로 요약하고, 본문에 로컬 절대/상대 파일 경로를 노출하지 않는다. 목차(TOC)는 생략하되 **참고문헌(References)** 절을 반드시 포함한다.
+
+
+# 절별 보고서 작성 청사진 (Section-by-Section Blueprint — Solar Pro 4 재현 지침)
+
+Solar Pro 4는 `results/sumatriptan/`의 원본 파일과 `report/figures/`의 그림 7종만 근거로 아래 7개 절을 순서대로 작성한다. 목차(TOC)는 생략하며, 참고문헌 포함 20쪽 이하로 유지한다.
+
+1. **요약**: AiZynthFinder(2단계, score 0.9940), ASKCOS vs Parrot(1단계 에탄올 일치 / 2단계 산 촉매 비교), Yield-BERT·DRFP(학습 범위 밖 → 미평가), MOPAC·물성 분석 핵심을 4개 불릿으로 요약.
+2. **1. 선택한 물질과 선정 이유**: `input.json`과 8종 1차 스크리닝 결과(표 1, 6열 이하, Tier A/B/C 등급화)를 제시하고, 수마트립탄 선정 이유 3가지(ZINC 미등록, 입체중심 0개·MW 295.4 Da, Fischer 인돌 문헌 일치)를 서술.
+3. **2. 합성 경로 (AiZynthFinder & SynthEx)**:
+   - `figures/fig1_sumatriptan_route.png`와 `figures/fig1b_sumatriptan_mechanism.png`를 삽입하고, `raw/route_reactions.json` 기준 표 2 작성.
+   - 정책 확률(`0.9232`, `0.0142`)이 수율이 아님을 명시하고, `step_notes.md` 기반 1·2단계 메커니즘 요약.
+   - `raw/synthex_full_8att_manifest.json`·`raw/synthex_full_8att_strategies.json`(Solar 자동 실행 2단계 `map [13,14]` 실패 + 인돌→벤즈이미다졸 오인)과 `raw/synthex_agent_route.json`·`raw/synthex_agent_rendered.yaml`(검증된 고리 유지 측쇄 2단계 `valid routejson-1.0` 렌더링 성공)을 명확히 구분해 비교 서술.
+4. **3. 합성 조건 비교 (ASKCOS vs Parrot)**: `raw/askcos_raw.json`과 `raw/parrot_raw.csv`로 표 3(6열 이하, ASKCOS 온도 K→°C 변환) 작성 및 `figures/fig2_conditions_structures.png` 삽입. 점수 직접 우열 비교 금지 원칙 준수, 2단계 ASKCOS 1위 산 촉매 누락 vs 3위 ZnCl₂·Parrot 포름산/아세트산 비교.
+5. **4. 산출율(수율) 예측 및 적용 가능성 판정**: `raw/yieldbert_route_results.json`과 `raw/drfp_route_results.json`으로 표 4 작성. Buchwald–Hartwig 범위 밖이므로 원시값(`34.91%`, `28.67%`)은 진단값으로만 두고 보고 수율은 '미평가'로 기록.
+6. **5. 추가 분석 (가산점 항목)**:
+   - **5.1 MOPAC PM7**: `raw/mopac_summary.json` 표 5 + `figures/fig3_mopac_energy_profile.png` + `figures/fig5_sumatriptan_homo_lumo.png` 삽입(두 색 = 파동함수 반대 위상 명시).
+   - **5.2 물성(BP/MP) 상태 분석**: `raw/bp_mp_state_analysis.json` 표 6 + `figures/fig4_bp_mp_phase_chart.png` 삽입.
+   - **5.3 3차원 CPK 입체 접근성**: `figures/fig6_3d_cpk_accessibility.png` 삽입 및 1단계 말단 카보닐·`-NH₂` 접근성 해석.
+7. **6. AI 모델 성능·한계 요약 및 결론**: `raw/model_versions.json` 기반 6개 모델 표 7 작성 + **6.1 규칙·요구사항 준수 자체 점검표(표 8)** 포함.
+8. **7. 참고문헌 (References)**: 6개 지정 모델 원논문/저장소 URL + MOPAC PM7 + PubChem CID 출처 8편 수록.
+
+## 보고서 변환 명령
+```bash
+python skill/synthesis-report/scripts/md_to_docx_shared.py report/report.md report/report.docx
+```
