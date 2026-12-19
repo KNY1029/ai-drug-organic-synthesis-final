@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
 """
 Markdown-to-DOCX compiler matching the exact typography, color palette,
-paragraphing, and three-line booktabs table style of datamining-final-project:
+paragraphing, strict bold-placement, and three-line booktabs table style of
+datamining-final-project:
 - Page margins: 0.65" all around (content width 7.20"), centered gray page-number footer
 - Fonts: Calibri (ASCII/Latin/numbers) + Malgun Gothic (Korean), 11.0pt body text
 - Title (# ): Centered 15.5pt Bold #1A1A1A; Subtitle (*...*): Centered 10.5pt Italic #2D3748
-- H1 (## ): 13.5pt Bold #1A1A1A with subtle bottom border (#D1D5DB)
-- H2 (### ): 10.8pt Bold #2D3748
-- Body paragraphs: 11.0pt #1A1A1A, line_spacing 1.12, space_after 4pt, inline **bold**/*italic*
+- H1 (## ): 13.5pt Bold #1A1A1A with subtle bottom border (#D1D5DB), keep_with_next
+- H2 (### ): 10.8pt Bold #2D3748, keep_with_next
+- Body paragraphs: 11.0pt Regular #1A1A1A, line_spacing 1.12, space_after 4pt, keep_together
+- Topic / Section 6.1 Cards (- **Lead-in**: body): 11.0pt, left_indent 0.12", bold lead-in ONLY + regular body
 - Table titles (표 N. ... / Table N. ...): 9.0pt Bold #2D3748, keep_with_next
 - Tables: Three-line booktabs borders (no vertical lines), #E8EAED header, #FFFFFF body,
-  first column bold, repeating header (tblHeader), cantSplit, proportional widths = 7.20"
-- Figures (![caption](path)): Centered 6.25" width + centered 8.6pt Italic #4B5563 caption
+  8.5pt font, Col 0 bold + Col 1..n regular, explicit w:tcMar cell padding, w:tblHeader,
+  w:cantSplit on EVERY row, proportional widths = 7.20"
+- Figures (![caption](path)): Centered 6.25" width + centered 8.6pt Italic non-bold #4B5563 caption
+- References (## 7. 참고문헌): 8.4pt Regular #1A1A1A, numbered 1..N with 0.20" hanging indent
 """
 import argparse
 import re
@@ -53,8 +57,7 @@ def set_run_font(run, size_pt: float, bold: bool = False, italic: bool = False, 
     rFonts.set(qn("w:eastAsia"), "Malgun Gothic")
 
 
-def add_formatted_runs(p, text: str, size_pt: float, base_bold: bool = False, base_italic: bool = False, color: RGBColor = TEXT_DARK):
-    # Clean backticks around inline code/SMILES while keeping text clean
+def add_formatted_runs(p, text: str, size_pt: float, base_bold: bool = False, base_italic: bool = False, color: RGBColor = TEXT_DARK, allow_inline_bold: bool = True):
     text = re.sub(r"`([^`]+)`", r"\1", text)
     tokens = re.split(r"(\*\*.*?\*\*|\*[^*]+?\*)", text)
     for tok in tokens:
@@ -62,7 +65,7 @@ def add_formatted_runs(p, text: str, size_pt: float, base_bold: bool = False, ba
             continue
         if tok.startswith("**") and tok.endswith("**") and len(tok) > 4:
             r = p.add_run(tok[2:-2])
-            set_run_font(r, size_pt, bold=True, italic=base_italic, color=color)
+            set_run_font(r, size_pt, bold=(True if allow_inline_bold else base_bold), italic=base_italic, color=color)
         elif tok.startswith("*") and tok.endswith("*") and len(tok) > 2:
             r = p.add_run(tok[1:-1])
             set_run_font(r, size_pt, bold=base_bold, italic=True, color=color)
@@ -80,7 +83,7 @@ def set_cell_bg(cell, color_hex: str):
     tcPr.append(shd)
 
 
-def set_cell_margins(cell, top=38, bottom=38, left=70, right=70):
+def set_cell_margins(cell, top=34, bottom=34, left=70, right=70):
     tcPr = cell._tc.get_or_add_tcPr()
     tcMar = OxmlElement("w:tcMar")
     for m, v in (("top", top), ("bottom", bottom), ("left", left), ("right", right)):
@@ -150,14 +153,13 @@ def compute_col_widths(headers: list[str], rows: list[list[str]]) -> list[Inches
     weights = []
     for c in range(n):
         max_len = max([len(headers[c])] + [len(r[c]) if c < len(r) else 1 for r in rows])
-        # Dampen extreme column ratios so narrow and wide columns stay balanced
         w = max(0.75, min(2.8, (max_len ** 0.58) * 0.32))
         weights.append(w)
     total_w = sum(weights)
     return [Inches(CONTENT_WIDTH_IN * w / total_w) for w in weights]
 
 
-def add_markdown_table(doc: Document, table_lines: list[str], table_font_pt: float = 9.2):
+def add_markdown_table(doc: Document, table_lines: list[str], table_font_pt: float = 8.5):
     parsed = []
     alignments = []
     for idx, line in enumerate(table_lines):
@@ -197,7 +199,7 @@ def add_markdown_table(doc: Document, table_lines: list[str], table_font_pt: flo
         cell.width = col_widths[i]
         cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
         set_cell_bg(cell, HEADER_BG)
-        set_cell_margins(cell, top=46, bottom=46, left=68, right=68)
+        set_cell_margins(cell, top=46, bottom=46, left=70, right=70)
         set_cell_bottom_border(cell)
         p = cell.paragraphs[0]
         p.paragraph_format.space_before = Pt(0)
@@ -205,7 +207,7 @@ def add_markdown_table(doc: Document, table_lines: list[str], table_font_pt: flo
         p.paragraph_format.keep_with_next = True
         if i < len(alignments):
             p.alignment = alignments[i]
-        add_formatted_runs(p, h, table_font_pt, base_bold=True, color=TEXT_DARK)
+        add_formatted_runs(p, h, table_font_pt, base_bold=True, color=TEXT_DARK, allow_inline_bold=True)
 
     keep_all = len(rows) <= 8
     for r_idx, r_data in enumerate(rows):
@@ -217,23 +219,26 @@ def add_markdown_table(doc: Document, table_lines: list[str], table_font_pt: flo
             cell.width = col_widths[i]
             cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
             set_cell_bg(cell, BODY_BG)
-            set_cell_margins(cell, top=36, bottom=36, left=68, right=68)
+            set_cell_margins(cell, top=34, bottom=34, left=70, right=70)
             p = cell.paragraphs[0]
             p.paragraph_format.space_before = Pt(0)
             p.paragraph_format.space_after = Pt(0)
-            p.paragraph_format.line_spacing = 1.06
+            p.paragraph_format.line_spacing = 1.04
             if keep_all and r_idx < len(rows) - 1:
                 p.paragraph_format.keep_with_next = True
             if i < len(alignments):
                 p.alignment = alignments[i]
-            add_formatted_runs(p, val.replace("<br>", "\n"), table_font_pt, base_bold=(i == 0), color=TEXT_DARK)
+            add_formatted_runs(
+                p,
+                val.replace("<br>", "\n"),
+                table_font_pt,
+                base_bold=(i == 0),
+                color=TEXT_DARK,
+                allow_inline_bold=(i == 0),
+            )
 
-    spacer = doc.add_paragraph()
-    spacer.paragraph_format.space_before = Pt(0)
-    spacer.paragraph_format.space_after = Pt(3)
 
-
-def convert(md_path: Path, docx_path: Path, body_size: float = 11.0, table_size: float = 9.2):
+def convert(md_path: Path, docx_path: Path, body_size: float = 11.0, table_size: float = 8.5):
     doc = Document()
     normal = doc.styles["Normal"]
     normal.font.name = "Calibri"
@@ -260,6 +265,7 @@ def convert(md_path: Path, docx_path: Path, body_size: float = 11.0, table_size:
     base_dir = md_path.parent
     i = 0
     seen_title = False
+    in_references = False
 
     while i < len(lines):
         raw = lines[i]
@@ -295,8 +301,8 @@ def convert(md_path: Path, docx_path: Path, body_size: float = 11.0, table_size:
             p = doc.add_paragraph()
             p.alignment = WD_ALIGN_PARAGRAPH.CENTER
             p.paragraph_format.space_before = Pt(0)
-            p.paragraph_format.space_after = Pt(8)
-            add_formatted_runs(p, stripped[1:-1].strip(), 10.5, base_italic=True, color=H2_COLOR)
+            p.paragraph_format.space_after = Pt(6)
+            add_formatted_runs(p, stripped[1:-1].strip(), 10.5, base_bold=False, base_italic=True, color=H2_COLOR, allow_inline_bold=False)
             seen_title = False
             i += 1
             continue
@@ -304,11 +310,13 @@ def convert(md_path: Path, docx_path: Path, body_size: float = 11.0, table_size:
 
         # H1 (## ...)
         if stripped.startswith("## "):
+            h1_txt = stripped[3:].strip()
+            in_references = ("참고문헌" in h1_txt) or ("reference" in h1_txt.lower())
             p = doc.add_paragraph()
             p.paragraph_format.space_before = Pt(10)
             p.paragraph_format.space_after = Pt(3)
             p.paragraph_format.keep_with_next = True
-            add_formatted_runs(p, stripped[3:].strip(), 13.5, base_bold=True, color=TEXT_DARK)
+            add_formatted_runs(p, h1_txt, 13.5, base_bold=True, color=TEXT_DARK)
             pPr = p._p.get_or_add_pPr()
             pBdr = OxmlElement("w:pBdr")
             bottom = OxmlElement("w:bottom")
@@ -348,7 +356,7 @@ def convert(md_path: Path, docx_path: Path, body_size: float = 11.0, table_size:
                 p_cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
                 p_cap.paragraph_format.space_before = Pt(2)
                 p_cap.paragraph_format.space_after = Pt(6)
-                add_formatted_runs(p_cap, cap, 8.6, base_italic=True, color=MUTED_GRAY)
+                add_formatted_runs(p_cap, cap, 8.6, base_bold=False, base_italic=True, color=MUTED_GRAY, allow_inline_bold=False)
             i += 1
             continue
 
@@ -362,29 +370,40 @@ def convert(md_path: Path, docx_path: Path, body_size: float = 11.0, table_size:
             i += 1
             continue
 
-        # Indented card / bullet item (- **Label**: text or 1. text)
-        m_bullet = re.match(r"^(?:[-*•]|\d+\.)\s+(.*)$", stripped)
-        if m_bullet:
+        # Numbered reference item in Section 7 References (8.4pt Regular, 0.20" hanging indent)
+        if in_references and re.match(r"^\d+\.\s+", stripped):
             p = doc.add_paragraph()
-            p.paragraph_format.space_before = Pt(1.5)
-            p.paragraph_format.space_after = Pt(3.5)
-            p.paragraph_format.line_spacing = 1.12
-            p.paragraph_format.left_indent = Inches(0.14)
-            p.paragraph_format.keep_together = True
-            prefix = "•  " if stripped[0] in "-*•" else stripped.split()[0] + "  "
-            r_pre = p.add_run(prefix)
-            set_run_font(r_pre, body_size, bold=True, color=H2_COLOR)
-            add_formatted_runs(p, m_bullet.group(1), body_size, color=TEXT_DARK)
+            p.paragraph_format.space_before = Pt(0)
+            p.paragraph_format.space_after = Pt(2)
+            p.paragraph_format.line_spacing = 1.05
+            p.paragraph_format.left_indent = Inches(0.20)
+            p.paragraph_format.first_line_indent = Inches(-0.20)
+            add_formatted_runs(p, stripped, 8.5, base_bold=False, color=TEXT_DARK, allow_inline_bold=False)
             i += 1
             continue
 
-        # Standard flowing academic body paragraph (11.0pt)
+        # Indented Topic / Section 6.1 Card (- **Lead-in**: body text)
+        m_card = re.match(r"^[-*•]\s+\*\*(.+?)\*\*(\s*[:：.]\s*)(.+)$", stripped)
+        if m_card:
+            p = doc.add_paragraph()
+            p.paragraph_format.space_before = Pt(2)
+            p.paragraph_format.space_after = Pt(4)
+            p.paragraph_format.line_spacing = 1.10
+            p.paragraph_format.left_indent = Inches(0.12)
+            p.paragraph_format.keep_together = True
+            r_lead = p.add_run(m_card.group(1) + m_card.group(2).rstrip() + " ")
+            set_run_font(r_lead, body_size, bold=True, color=TEXT_DARK)
+            add_formatted_runs(p, m_card.group(3), body_size, base_bold=False, color=TEXT_DARK, allow_inline_bold=False)
+            i += 1
+            continue
+
+        # Standard flowing academic body paragraph (11.0pt Regular, zero bold)
         p = doc.add_paragraph()
         p.paragraph_format.space_before = Pt(1)
         p.paragraph_format.space_after = Pt(4)
         p.paragraph_format.line_spacing = 1.12
         p.paragraph_format.keep_together = True
-        add_formatted_runs(p, stripped, body_size, color=TEXT_DARK)
+        add_formatted_runs(p, stripped, body_size, base_bold=False, color=TEXT_DARK, allow_inline_bold=False)
         i += 1
 
     docx_path.parent.mkdir(parents=True, exist_ok=True)
@@ -397,11 +416,10 @@ def main():
     ap.add_argument("input_md", type=Path)
     ap.add_argument("output_docx", type=Path)
     ap.add_argument("--font-size", type=float, default=11.0)
-    ap.add_argument("--table-font-size", type=float, default=9.2)
+    ap.add_argument("--table-font-size", type=float, default=8.5)
     args = ap.parse_args()
     convert(args.input_md, args.output_docx, body_size=args.font_size, table_size=args.table_font_size)
-    return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()

@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """
-18-Point Automated Report Quality, Formatting, Evidence & Prose Gate
-(modeled after datamining-final-project/experiment/audit_report_quality.py).
+20-Point Automated Report Quality, Formatting, Evidence & Prose Gate
+(ported in full from datamining-final-project/experiment/audit_report_quality.py).
 
-Exits 0 ONLY when ALL 18 gates PASS. Any single failure prints an exact
+Used by SKILL.md's Mandatory 3-Round Review-Fix-Reverify Loop:
+Exits 0 ONLY when ALL 20 automated gates PASS. Any single failure prints an exact
 remediation target and exits 1 so the agent MUST repair and re-run.
 """
 import re
+import subprocess
 import sys
 from pathlib import Path
 from docx import Document
@@ -15,9 +17,12 @@ from docx.oxml.ns import qn
 ROOT = Path(__file__).resolve().parents[3]
 REPORT_MD = ROOT / "report" / "report.md"
 REPORT_DOCX = ROOT / "report" / "report.docx"
+REPORT_PDF = ROOT / "report" / "report.pdf"
 SKILL_MD = ROOT / "skill" / "synthesis-report" / "SKILL.md"
+SCRIPTS_DIR = ROOT / "skill" / "synthesis-report" / "scripts"
 RES_DIR = ROOT / "results" / "sumatriptan"
 RAW_DIR = RES_DIR / "raw"
+TABLES_DIR = RES_DIR / "tables"
 FIG_DIR = ROOT / "report" / "figures"
 
 failures = []
@@ -26,7 +31,7 @@ passes = []
 
 def gate(idx: int, name: str, ok: bool, detail: str = ""):
     tag = "PASS" if ok else "FAIL"
-    msg = f"[{tag}] Gate {idx:02d} — {name}" + (f" ({detail})" if detail else "")
+    msg = f"[{tag}] Gate {idx:02d} - {name}" + (f" ({detail})" if detail else "")
     print(msg)
     if ok:
         passes.append(idx)
@@ -35,9 +40,10 @@ def gate(idx: int, name: str, ok: bool, detail: str = ""):
 
 
 def main():
-    # Gate 01: report.docx exists
+    # Gate 01: report/report.docx exists
     gate(1, "report/report.docx exists", REPORT_DOCX.exists(), str(REPORT_DOCX))
     if not REPORT_DOCX.exists():
+        print(f"\nSUMMARY: {len(passes)}/20 PASSED, {len(failures)} FAILED")
         sys.exit(1)
 
     doc = Document(str(REPORT_DOCX))
@@ -47,127 +53,243 @@ def main():
     all_text = full_prose + "\n" + table_text
     md_text = REPORT_MD.read_text(encoding="utf-8") if REPORT_MD.exists() else ""
     skill_text = SKILL_MD.read_text(encoding="utf-8") if SKILL_MD.exists() else ""
+    step_notes_text = (RES_DIR / "step_notes.md").read_text(encoding="utf-8") if (RES_DIR / "step_notes.md").exists() else ""
 
-    # Gate 02: All required raw evidence files & attempt_log.md exist
+    # Gate 02: All required raw evidence files, derived tables, and 8 300-DPI PNG figures exist
     req_raw = [
         "candidate_screening.json", "aizynth_summary.json", "aizynth_route.json",
-        "route_reactions.json", "askcos_raw.json", "parrot_raw.csv",
-        "yieldbert_route_results.json", "drfp_route_results.json",
+        "aizynth_all_solved_routes.json", "route_reactions.json", "askcos_raw.json",
+        "parrot_raw.csv", "yieldbert_route_results.json", "drfp_route_results.json",
         "mopac_summary.json", "bp_mp_state_analysis.json", "model_versions.json",
         "synthex_full_8att_manifest.json", "synthex_agent_route.json",
     ]
-    missing_raw = [f for f in req_raw if not (RAW_DIR / f).exists()]
-    if not (RES_DIR / "attempt_log.md").exists():
-        missing_raw.append("attempt_log.md")
-    gate(2, "All required raw evidence files & attempt_log.md exist", not missing_raw, f"missing={missing_raw}")
-
-    # Gate 03: All 7 figures exist
-    req_figs = [
-        "fig1_sumatriptan_route.png", "fig1b_sumatriptan_mechanism.png",
-        "fig2_conditions_structures.png", "fig3_mopac_energy_profile.png",
-        "fig4_bp_mp_phase_chart.png", "fig5_sumatriptan_homo_lumo.png",
-        "fig6_3d_cpk_accessibility.png",
+    req_csvs = [
+        "table_1_candidate_screening.csv", "table_2_route_steps.csv", "table_3_conditions_top3.csv",
+        "table_4_yields.csv", "table_5_mopac.csv", "table_6_bp_mp.csv",
     ]
-    missing_figs = [f for f in req_figs if not (FIG_DIR / f).exists()]
-    gate(3, "All 7 PNG figures exist in report/figures/", not missing_figs, f"missing={missing_figs}")
+    req_figs = [
+        "fig0_sumatriptan_all_routes.png", "fig1_sumatriptan_route.png",
+        "fig1b_sumatriptan_mechanism.png", "fig2_conditions_structures.png",
+        "fig3_mopac_energy_profile.png", "fig4_bp_mp_phase_chart.png",
+        "fig5_sumatriptan_homo_lumo.png", "fig6_3d_cpk_accessibility.png",
+    ]
+    missing_assets = [f for f in req_raw if not (RAW_DIR / f).exists()]
+    missing_assets += [f for f in req_csvs if not (TABLES_DIR / f).exists()]
+    missing_assets += [f for f in req_figs if not (FIG_DIR / f).exists()]
+    for extra in ("attempt_log.md", "step_notes.md", "summary.json"):
+        if not (RES_DIR / extra).exists():
+            missing_assets.append(extra)
+    gate(2, "All raw JSONs, 6 summary CSVs, attempt_log, and 8 PNG figures exist", not missing_assets, f"missing={missing_assets}")
+
+    # Gate 03: Consolidated external literature CSV & 4 bundled companion skills exist
+    ext_lit = RES_DIR / "external_literature_evidence.csv"
+    companion_skills = [
+        ROOT / "skill" / s / "SKILL.md"
+        for s in ("docx", "humanizer", "scientific-visualization", "scientific-writing")
+    ]
+    missing_comp = [str(p.parent.name) for p in companion_skills if not p.exists()]
+    gate(3, "Consolidated external_literature_evidence.csv & 4 companion skills exist",
+         ext_lit.exists() and not missing_comp, f"ext_lit={ext_lit.exists()}, missing_skills={missing_comp}")
 
     # Gate 04: Normal style explicitly 11.0pt
     n_pt = doc.styles["Normal"].font.size.pt if doc.styles["Normal"].font.size else None
     gate(4, "Normal style explicitly set to 11.0pt", n_pt == 11.0, f"actual={n_pt}pt")
 
-    # Gate 05: All narrative body & bullet runs explicitly 11.0pt
+    # Gate 05: All narrative body & card runs explicitly 11.0pt (and zero bold inside normal narrative paragraphs)
+    ref_start = next((i for i, p in enumerate(paras) if p.text.strip().startswith("7. 참고문헌")), len(paras))
     bad_runs = []
-    for p in paras:
+    bold_in_body = []
+    for idx_p, p in enumerate(paras[:ref_start]):
         txt = p.text.strip()
         if (re.match(r"^(표|그림)\s*\d+\.", txt) or re.match(r"^\d+(\.\d+)?\.?\s+", txt)
                 or p.alignment == 1):
             continue
-        for r in p.runs:
+        is_card = bool(p.paragraph_format.left_indent and p.paragraph_format.left_indent.inches >= 0.10)
+        for r_i, r in enumerate(p.runs):
             if r.text.strip():
                 sz = r.font.size.pt if r.font.size else None
                 if sz != 11.0:
-                    bad_runs.append((txt[:30], sz))
+                    bad_runs.append((txt[:28], sz))
                     break
-    gate(5, "All narrative body & card runs explicitly 11.0pt", not bad_runs, f"mismatched={bad_runs[:3]}")
+                if (not is_card) and r.bold:
+                    bold_in_body.append(txt[:32])
+                    break
+    gate(5, "All narrative body & card runs 11.0pt with strict bold discipline",
+         not bad_runs and not bold_in_body, f"size_mismatch={bad_runs[:3]}, illegal_body_bold={bold_in_body[:3]}")
 
-    # Gate 06: Zero garbled encoding or raw LaTeX in report & SKILL.md
+    # Gate 06: Zero garbled encoding or raw LaTeX in report, step_notes & SKILL.md
     bad_enc = []
-    if "?? ??" in skill_text or "?? ??" in all_text:
-        bad_enc.append("garbled '?? ??'")
-    if "$" in md_text or "\\text{" in md_text:
-        bad_enc.append("raw LaTeX '$' or '\\text{'")
+    for label, content in (("SKILL.md", skill_text), ("report", all_text), ("step_notes.md", step_notes_text)):
+        if "?? ??" in content:
+            bad_enc.append(f"garbled '?? ??' in {label}")
+    for label, content in (("report.md", md_text), ("step_notes.md", step_notes_text)):
+        if "$" in content or "\\text{" in content:
+            bad_enc.append(f"raw LaTeX in {label}")
     gate(6, "Zero garbled encoding or raw LaTeX math symbols", not bad_enc, f"issues={bad_enc}")
 
-    # Gate 07: Zero course/assignment meta-commentary or inflated superlatives
-    banned = ["100%", "완벽한", "수업 실습", "수업 예시", "가산점 항목", "기말 프로젝트 요구사항", "과제 루브릭", "Figure 0", "그림 0"]
+    # Gate 07: Zero prohibited strings, course meta-commentary, Tier A-C, or prose tells
+    banned = [
+        "100%", "완벽한", "입증된", "수업 실습", "수업 예시", "가산점 항목",
+        "기말 프로젝트 요구사항", "과제 루브릭", "Figure 0", "그림 0",
+        "Tier A", "Tier B", "Tier C", "참고용입니다", "정확하지 않을 수 있습니다",
+    ]
     found_banned = [b for b in banned if b.lower() in all_text.lower()]
-    gate(7, "Zero course/rubric meta-commentary or inflated superlatives", not found_banned, f"found={found_banned}")
+    if full_prose.count("—") > 12:
+        found_banned.append(f"excessive em-dashes ({full_prose.count('—')} > 12)")
+    gate(7, "Zero prohibited terms, rubric meta-commentary, Tier labels, or prose tells",
+         not found_banned, f"found={found_banned}")
 
-    # Gate 08: Zero inline arrow chains (-> or →) in prose or table cells
-    arrow_hits = [line[:45] for line in all_text.splitlines() if ("->" in line or "→" in line)]
-    gate(8, "Zero inline arrow chains ('->' or '→') in prose/tables", not arrow_hits, f"found={arrow_hits[:3]}")
+    # Gate 08: Zero inline arrow chains (-> or →) or unspaced semicolons
+    bad_syntax = []
+    for line in all_text.splitlines():
+        if "->" in line or "→" in line:
+            bad_syntax.append(f"arrow:{line[:35]}")
+        if re.search(r";[A-Za-z가-힣]", line) and "http" not in line:
+            bad_syntax.append(f"unspaced_semi:{line[:35]}")
+    gate(8, "Zero inline '->'/'→' arrows or unspaced semicolons", not bad_syntax, f"found={bad_syntax[:4]}")
 
     # Gate 09: Self-contained Sections 1-5 (no CRLF/draft history leaked before Section 6)
     sec6_split = md_text.split("## 6.")[0] if "## 6." in md_text else md_text
-    draft_leaks = [w for w in ["CRLF", "줄바꿈", "이전 초안", "폐기한", "160-worker"] if w in sec6_split]
+    draft_leaks = [w for w in ["CRLF", "줄바꿈", "이전 초안", "폐기한", "160-worker", "핸들 제한"] if w in sec6_split]
     gate(9, "Sections 1-5 self-contained (trial-and-error confined to Sec 6 Table 7)", not draft_leaks, f"leaks={draft_leaks}")
 
-    # Gate 10: Concise noun-phrase headings & trailing periods on H2 subsections
+    # Gate 10: Concise noun-phrase headings & trailing periods on all H2 subsections
     h1s = re.findall(r"^##\s+(.+)$", md_text, flags=re.M)
     h2s = re.findall(r"^###\s+(.+)$", md_text, flags=re.M)
+    req_h2_prefixes = ["2.1.", "2.2.", "5.1.", "5.2.", "5.3.", "6.1."]
+    missing_h2 = [pfx for pfx in req_h2_prefixes if not any(h.startswith(pfx) for h in h2s)]
     bad_h2 = [h for h in h2s if not re.match(r"^\d+\.\d+\.\s+", h)]
     clause_h = [h for h in h1s + h2s if any(q in h for q in ["어떻게", "왜 ", "무엇을", "?"])]
-    gate(10, "Noun-phrase headings & trailing periods on all H2 ('N.M.')", not bad_h2 and not clause_h, f"h1={len(h1s)}, h2={len(h2s)}, bad_h2={bad_h2}, clauses={clause_h}")
+    gate(10, "Required H1/H2 noun-phrase headings with trailing periods ('N.M.')",
+         not missing_h2 and not bad_h2 and not clause_h and len(h1s) == 7,
+         f"h1={len(h1s)}, h2={len(h2s)}, missing_h2={missing_h2}, bad_h2={bad_h2}, clauses={clause_h}")
 
-    # Gate 11: Top-level References & Significance/Limitations subsections present
-    has_ref = any(h.startswith("7. 참고문헌") for h in h1s)
-    has_sig = any("의의" in h and "한계" in h for h in h2s)
-    gate(11, "Top-level '7. 참고문헌' and '6.1. 연구 의의 및 과학적 한계' present", has_ref and has_sig)
+    # Gate 11: Top-level '7. 참고문헌 (References)' with numbered 8.4pt entries & zero [1]/[DB-01] bracket citations in prose
+    has_sec7 = any(h.startswith("7. 참고문헌") for h in h1s)
+    ref_paras = paras[ref_start + 1:] if ref_start < len(paras) else []
+    numbered_refs = [p for p in ref_paras if re.match(r"^\d+\.\s+", p.text.strip())]
+    ref_font_ok = all(
+        (r.font.size is not None and 8.0 <= r.font.size.pt <= 8.6 and not r.bold)
+        for p in numbered_refs for r in p.runs if r.text.strip()
+    )
+    prose_before_refs = "\n".join(p.text for p in paras[:ref_start])
+    has_bracket_cites = bool(re.search(r"\[(?:\d+|DB-\d+|LIT-\d+)\]", prose_before_refs))
+    gate(11, "Top-level '7. 참고문헌' (11 numbered 8.4pt refs) & (Author, Year) citations only",
+         has_sec7 and len(numbered_refs) == 11 and ref_font_ok and not has_bracket_cites,
+         f"sec7={has_sec7}, refs={len(numbered_refs)}, font_ok={ref_font_ok}, bracket_cites={has_bracket_cites}")
 
-    # Gate 12: All tables <= 6 columns
+    # Gate 12: Exactly 8 tables (all <= 6 columns) matching required structural schema & clean Table 1..8 titles
     col_counts = [len(t.columns) for t in doc.tables]
-    gate(12, "All tables have <= 6 columns (8 tables total)", len(doc.tables) == 8 and all(c <= 6 for c in col_counts), f"cols={col_counts}")
+    row_counts = [len(t.rows) - 1 for t in doc.tables]
+    expected_rows = [8, 2, 6, 2, 3, 6, 5, 6]
+    tbl_titles = [p.text.strip() for p in paras if re.match(r"^표\s*\d+\.", p.text.strip())]
+    missing_tbl_titles = [f"표 {n}." for n in range(1, 9) if not any(t.startswith(f"표 {n}.") for t in tbl_titles)]
+    dirty_tbl_titles = [t for t in tbl_titles if "results/" in t or "원본 기록" in t]
+    gate(12, "Exactly 8 tables (<=6 cols, exact row schema) with clean 표 1-8 titles",
+         len(doc.tables) == 8 and all(c <= 6 for c in col_counts) and row_counts == expected_rows
+         and not missing_tbl_titles and not dirty_tbl_titles,
+         f"tables={len(doc.tables)}, cols={col_counts}, rows={row_counts}, dirty_titles={dirty_tbl_titles}")
 
-    # Gate 13: Booktabs academic table styling (#E8EAED header, #FFFFFF body, tblHeader)
-    bad_tbl = []
+    # Gate 13: Clean academic table styling (#E8EAED header, #FFFFFF body, tblHeader, cantSplit on ALL rows, tcMar, <=8.5pt, Col0 bold)
+    bad_tbl_style = []
     for ti, t in enumerate(doc.tables, 1):
         hdr_fills = {s.get(qn("w:fill")) for c in t.rows[0].cells for s in [c._tc.find(".//" + qn("w:shd"))] if s is not None}
         body_fills = {s.get(qn("w:fill")) for r in t.rows[1:] for c in r.cells for s in [c._tc.find(".//" + qn("w:shd"))] if s is not None}
-        has_hdr = t.rows[0]._tr.find(".//" + qn("w:tblHeader")) is not None
-        if hdr_fills != {"E8EAED"} or body_fills != {"FFFFFF"} or not has_hdr:
-            bad_tbl.append(ti)
-    gate(13, "Academic booktabs table styling (#E8EAED/#FFFFFF, tblHeader)", not bad_tbl, f"bad={bad_tbl}")
+        has_tblhdr = t.rows[0]._tr.find(".//" + qn("w:tblHeader")) is not None
+        all_cantsplit = all(r._tr.find(".//" + qn("w:cantSplit")) is not None for r in t.rows)
+        has_pad = t.rows[0].cells[0]._tc.find(".//" + qn("w:tcMar")) is not None
+        col0_bold = bool(t.rows[1].cells[0].paragraphs[0].runs and t.rows[1].cells[0].paragraphs[0].runs[0].bold)
+        col1_not_bold = bool(t.rows[1].cells[1].paragraphs[0].runs and not t.rows[1].cells[1].paragraphs[0].runs[0].bold)
+        body_fs = t.rows[1].cells[0].paragraphs[0].runs[0].font.size.pt
+        if (hdr_fills != {"E8EAED"} or body_fills != {"FFFFFF"} or not has_tblhdr
+                or not all_cantsplit or not has_pad or not col0_bold or not col1_not_bold
+                or body_fs is None or body_fs > 8.5):
+            bad_tbl_style.append((ti, f"cantSplit={all_cantsplit}", f"pad={has_pad}", f"col0_b={col0_bold}", f"fs={body_fs}"))
+    gate(13, "Academic table styling (#E8EAED/#FFFFFF, tblHeader, cantSplit, tcMar, 8.5pt, Col0 bold)",
+         not bad_tbl_style, f"issues={bad_tbl_style}")
 
-    # Gate 14: All summary/subset tables (표 1..표 8) carry source file pointers in captions
-    tbl_caps = [p.text.strip() for p in paras if re.match(r"^표\s*\d+\.", p.text.strip())]
-    missing_ptr = [c[:25] for c in tbl_caps if "results/sumatriptan/" not in c]
-    gate(14, "All 8 table captions carry explicit source file pointers", len(tbl_caps) == 8 and not missing_ptr, f"caps={len(tbl_caps)}, missing_ptr={missing_ptr}")
+    # Gate 14: All 8 figures embedded with 8 non-bold italic descriptive captions & zero consecutive figures
+    fig_cap_paras = [p for p in paras if re.match(r"^그림\s*\d+\.", p.text.strip())]
+    bold_fig_caps = [p.text[:25] for p in fig_cap_paras if any(r.bold for r in p.runs if r.text.strip())]
+    short_caps = [p.text[:25] for p in fig_cap_paras if len(p.text.strip()) < 55]
+    missing_fig_nums = [f"그림 {n}." for n in range(1, 9) if not any(p.text.strip().startswith(f"그림 {n}.") for p in fig_cap_paras)]
+    cap_idxs = [i for i, p in enumerate(paras) if re.match(r"^그림\s*\d+\.", p.text.strip())]
+    consec_figs = []
+    for a_i, b_i in zip(cap_idxs, cap_idxs[1:]):
+        between = [paras[k].text.strip() for k in range(a_i + 1, b_i) if paras[k].text.strip() and not re.match(r"^(표|그림)\s*\d+\.", paras[k].text.strip())]
+        if not between:
+            consec_figs.append(f"{paras[a_i].text[:7]}->{paras[b_i].text[:7]}")
+    ok14 = (len(doc.inline_shapes) == 8 and len(fig_cap_paras) == 8 and not bold_fig_caps
+            and not short_caps and not missing_fig_nums and not consec_figs)
+    gate(14, "All 8 figures embedded with non-bold italic captions & connecting prose",
+         ok14, f"imgs={len(doc.inline_shapes)}, caps={len(fig_cap_paras)}, bold={bold_fig_caps}, short={short_caps}, consec={consec_figs}")
 
-    # Gate 15: All 7 figures embedded with 7 matching captions
-    fig_caps = [p.text.strip() for p in paras if re.match(r"^그림\s*\d+\.", p.text.strip())]
-    gate(15, "All 7 figures embedded with 7 matching captions", len(doc.inline_shapes) == 7 and len(fig_caps) == 7, f"imgs={len(doc.inline_shapes)}, caps={len(fig_caps)}")
+    # Gate 15: Key technical terms defined at first use
+    req_defs = ["몬테카를로 트리 탐색", "시그마트로피 자리옮김", "빔 서치", "적용 범위", "생성열", "CPK"]
+    missing_defs = [d for d in req_defs if d not in full_prose]
+    gate(15, "Key technical terms defined clearly on first appearance", not missing_defs, f"missing={missing_defs}")
 
-    # Gate 16: Visual-prose rhythm (zero consecutive figures without connecting prose)
-    md_blocks = [b.strip() for b in md_text.splitlines() if b.strip()]
-    consec_figs = 0
-    for a, b in zip(md_blocks, md_blocks[1:]):
-        if a.startswith("![") and b.startswith("!["):
-            consec_figs += 1
-    gate(16, "Visual-prose rhythm (0 consecutive figures without connecting prose)", consec_figs == 0, f"consecutive_pairs={consec_figs}")
+    # Gate 16: Section 6.1 cards (3 cards, bold lead-in ONLY + regular body run)
+    cards_61 = [
+        p for p in paras
+        if p.paragraph_format.left_indent and 0.10 <= p.paragraph_format.left_indent.inches <= 0.16
+    ]
+    bad_card_bold = [
+        p.text[:30] for p in cards_61
+        if not (p.runs and p.runs[0].bold and any((not r.bold) and r.text.strip() for r in p.runs[1:]))
+    ]
+    gate(16, "Section 6.1 significance/limitation cards (3 cards, bold lead-in ONLY)",
+         len(cards_61) == 3 and not bad_card_bold, f"cards={len(cards_61)}, bad_bold={bad_card_bold}")
 
     # Gate 17: Humanizer check — minimal 'not-X-but-Y' ('~가 아니라') formulaic contrasts
     not_x_cnt = len(re.findall(r"아니라", full_prose))
     gate(17, "Humanizer check: restrained 'not-X-but-Y' contrasts (<= 2)", not_x_cnt <= 2, f"count={not_x_cnt}")
 
-    # Gate 18: Estimated/verified length well within <= 20-page budget
-    char_cnt = len(full_prose)
-    gate(18, "Concise report volume within <= 20-page budget", 4500 <= char_cnt <= 14000, f"prose_chars={char_cnt}")
+    # Gate 18: verify_evidence.py PASS
+    r18 = subprocess.run(
+        [sys.executable, str(SCRIPTS_DIR / "verify_evidence.py")],
+        cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8", errors="replace",
+    )
+    gate(18, "verify_evidence.py PASS", r18.returncode == 0, (r18.stdout or "").strip() or (r18.stderr or "").strip())
 
-    print(f"\nSUMMARY: {len(passes)}/18 PASSED, {len(failures)} FAILED")
+    # Gate 19: check_numbers.py PASS (0 unmatched on report.docx)
+    r19 = subprocess.run(
+        [sys.executable, str(SCRIPTS_DIR / "check_numbers.py"), "--report", str(REPORT_DOCX), "--dir", str(RES_DIR)],
+        cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8", errors="replace",
+    )
+    out19 = (r19.stdout or "").strip()
+    gate(19, "check_numbers.py PASS (0 unmatched numbers)",
+         r19.returncode == 0 and "근거를 찾지 못한 수치 0개" in out19, out19)
+
+    # Gate 20: Page count <= 20 (auto-export report/report.pdf via DispatchEx if missing or stale)
+    if (not REPORT_PDF.exists()) or (REPORT_PDF.stat().st_mtime < REPORT_DOCX.stat().st_mtime):
+        try:
+            import win32com.client as win32
+            word = win32.DispatchEx("Word.Application")
+            word.Visible = False
+            word.DisplayAlerts = 0
+            try:
+                wdoc = word.Documents.Open(str(REPORT_DOCX.resolve()), ReadOnly=True)
+                wdoc.SaveAs(str(REPORT_PDF.resolve()), FileFormat=17)
+                wdoc.Close(False)
+            finally:
+                word.Quit()
+        except Exception:
+            pass
+    pages = None
+    if REPORT_PDF.exists():
+        try:
+            raw_pdf = REPORT_PDF.read_bytes()
+            pages = len(re.findall(rb"/Type\s*/Page\b", raw_pdf))
+        except Exception:
+            pages = None
+    gate(20, "Rendered report page count <= 20 pages", pages is not None and 6 <= pages <= 20, f"pages={pages}")
+
+    print(f"\nSUMMARY: {len(passes)}/20 PASSED, {len(failures)} FAILED")
     if failures:
-        print("ACTION REQUIRED: Fix EVERY failed gate above, regenerate report/report.docx, and re-run audit_report_quality.py.")
+        print("ACTION REQUIRED: Fix EVERY failed gate above, regenerate report/report.docx & report/report.pdf, and re-run audit_report_quality.py until 20/20 PASS.")
         sys.exit(1)
-    print("ALL 18 AUTOMATED GATES PASSED!")
+    print("ALL 20 AUTOMATED GATES PASSED!")
 
 
 if __name__ == "__main__":

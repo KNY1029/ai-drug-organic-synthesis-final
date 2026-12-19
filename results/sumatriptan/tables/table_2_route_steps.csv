@@ -1,0 +1,3 @@
+﻿step,reaction_smiles,reaction_type,policy_probability,template_classification
+1,CN(C)CCCC=O.CNS(=O)(=O)Cc1ccc(NN)cc1>>CNS(=O)(=O)Cc1ccc(NN=CCCCN(C)C)cc1,,0.9232,0.0 Unrecognized
+2,CNS(=O)(=O)Cc1ccc(NN=CCCCN(C)C)cc1>>CNS(=O)(=O)Cc1ccc2[nH]cc(CCN(C)C)c2c1,,0.0142,0.0 Unrecognized

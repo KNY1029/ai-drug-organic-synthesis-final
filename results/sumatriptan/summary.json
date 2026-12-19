@@ -1,0 +1,158 @@
+{
+  "target": {
+    "name": "sumatriptan",
+    "name_ko": "수마트립탄",
+    "smiles": "CNS(=O)(=O)Cc1ccc2[nH]cc(CCN(C)C)c2c1",
+    "cas": "103628-46-2",
+    "molecular_weight": 295.41,
+    "selection_reason": "수업 예시를 제외한 8종 FDA 승인 약물 1차 스크리닝 결과, ZINC 기본 재고에 없고 입체중심이 0개이며 기본 설정만으로 2~3단계 역합성 경로(히드라존 형성 → Fischer 인돌 합성)가 가장 깔끔하게 해결되어 선정함."
+  },
+  "aizynthfinder_top_route_score": 0.994,
+  "aizynthfinder_solved_routes": 9,
+  "conditions": {
+    "step_1": {
+      "askcos": [
+        {
+          "rank": 1,
+          "agents": [
+            "에탄올 (CCO)"
+          ],
+          "temperature_K": 289.64,
+          "temperature_C": 16.49,
+          "score": 0.1526
+        },
+        {
+          "rank": 2,
+          "agents": [
+            "에탄올 (CCO)",
+            "물 (H₂O)"
+          ],
+          "temperature_K": 287.75,
+          "temperature_C": 14.6,
+          "score": 0.0289
+        },
+        {
+          "rank": 3,
+          "agents": [
+            "에탄올 (CCO)",
+            "염산 (Cl)"
+          ],
+          "temperature_K": 288.85,
+          "temperature_C": 15.7,
+          "score": 0.0235
+        }
+      ],
+      "parrot": [
+        {
+          "rank": 1,
+          "slots": [
+            "solvent1=에탄올 (CCO)",
+            "reagent1=염산 (Cl)"
+          ],
+          "score": -0.8354
+        },
+        {
+          "rank": 2,
+          "slots": [
+            "solvent1=메탄올 (CO)",
+            "reagent1=염산 (Cl)"
+          ],
+          "score": -1.8322
+        },
+        {
+          "rank": 3,
+          "slots": [
+            "solvent1=에탄올 (CCO)"
+          ],
+          "score": -3.1367
+        }
+      ]
+    },
+    "step_2": {
+      "askcos": [
+        {
+          "rank": 1,
+          "agents": [
+            "아세토니트릴 (CC#N)"
+          ],
+          "temperature_K": 314.82,
+          "temperature_C": 41.67,
+          "score": 0.0541
+        },
+        {
+          "rank": 2,
+          "agents": [
+            "물 (H₂O)",
+            "아세토니트릴 (CC#N)"
+          ],
+          "temperature_K": 309.75,
+          "temperature_C": 36.6,
+          "score": 0.0153
+        },
+        {
+          "rank": 3,
+          "agents": [
+            "염화아연 (ZnCl₂)"
+          ],
+          "temperature_K": 329.18,
+          "temperature_C": 56.03,
+          "score": 0.0118
+        }
+      ],
+      "parrot": [
+        {
+          "rank": 1,
+          "slots": [
+            "solvent1=포름산 (O=CO)"
+          ],
+          "score": -1.247
+        },
+        {
+          "rank": 2,
+          "slots": [
+            "solvent1=아세트산 (CC(=O)O)"
+          ],
+          "score": -3.138
+        },
+        {
+          "rank": 3,
+          "slots": [
+            "solvent1=메탄올 (CO)"
+          ],
+          "score": -3.8402
+        }
+      ]
+    }
+  },
+  "mopac": {
+    "reactant1_aldehyde": {
+      "job_ended_normally": true,
+      "heat_of_formation_kcal_mol": -44.04038,
+      "homo_eV": -9.016,
+      "lumo_eV": 0.739,
+      "homo_lumo_gap_eV": 9.755,
+      "dipole_debye": 2.89676,
+      "dipole_debye_2dp": 2.9
+    },
+    "reactant2_hydrazine": {
+      "job_ended_normally": true,
+      "heat_of_formation_kcal_mol": -40.92835,
+      "homo_eV": -8.633,
+      "lumo_eV": -0.119,
+      "homo_lumo_gap_eV": 8.514,
+      "dipole_debye": 4.40887,
+      "dipole_debye_2dp": 4.41
+    },
+    "sumatriptan": {
+      "job_ended_normally": true,
+      "heat_of_formation_kcal_mol": -50.8756,
+      "homo_eV": -8.61,
+      "lumo_eV": -0.473,
+      "homo_lumo_gap_eV": 8.137,
+      "dipole_debye": 7.34261,
+      "dipole_debye_2dp": 7.34
+    },
+    "step1_homo_diff_eV": 0.383
+  },
+  "step1_homo_diff_eV": 0.383
+}

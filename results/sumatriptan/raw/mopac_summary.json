@@ -5,7 +5,8 @@
     "homo_eV": -9.016,
     "lumo_eV": 0.739,
     "homo_lumo_gap_eV": 9.755,
-    "dipole_debye": null
+    "dipole_debye": 2.89676,
+    "dipole_debye_2dp": 2.9
   },
   "reactant2_hydrazine": {
     "job_ended_normally": true,
@@ -13,7 +14,8 @@
     "homo_eV": -8.633,
     "lumo_eV": -0.119,
     "homo_lumo_gap_eV": 8.514,
-    "dipole_debye": null
+    "dipole_debye": 4.40887,
+    "dipole_debye_2dp": 4.41
   },
   "sumatriptan": {
     "job_ended_normally": true,
@@ -21,6 +23,8 @@
     "homo_eV": -8.61,
     "lumo_eV": -0.473,
     "homo_lumo_gap_eV": 8.137,
-    "dipole_debye": null
-  }
+    "dipole_debye": 7.34261,
+    "dipole_debye_2dp": 7.34
+  },
+  "step1_homo_diff_eV": 0.383
 }

@@ -1,11 +1,13 @@
-#!/usr/bin/env python
-"""보고서의 수치가 results/<이름>/ 의 파일에 있는 값인지 확인한다(근거 없는 수치 검출). 표준 라이브러리만 사용한다.
+#!/usr/bin/env python3
+"""보고서(.md 또는 .docx)의 수치가 results/<이름>/ 의 파일에 있는 값인지 확인한다(근거 없는 수치 검출).
 
-- 소수(예: 0.8881, 56.46)는 소수 자릿수에 맞춰 반올림한 값이 results 의 어느 수치와 같아야 한다.
-- 두 자리 이상 정수(예: 142, 577)는 results 에 같은 정수가 있어야 한다. 연도(19xx, 20xx)와 URL 안의 숫자는 건너뛴다.
+- 소수(예: 0.9940, 16.49)는 소수 자릿수에 맞춰 반올림한 값이 results 의 어느 수치와 같아야 한다.
+- 두 자리 이상 정수(예: 169, 2048)는 results 에 같은 정수가 있어야 한다. 연도(19xx, 20xx)와 URL 안의 숫자는 건너뛴다.
 - 찾지 못한 수치는 줄 번호와 함께 출력하고 종료 코드 1 로 끝낸다. 이 경우 보고서가 아니라 results 에서 값을 다시 가져온다.
 
-사용: python check_numbers.py --report report/report.md --dir results/propranolol
+사용:
+  python skill/synthesis-report/scripts/check_numbers.py --report report/report.md --dir results/sumatriptan
+  python skill/synthesis-report/scripts/check_numbers.py --report report/report.docx --dir results/sumatriptan
 """
 import argparse
 import re
@@ -18,16 +20,28 @@ VERSION = re.compile(r"\d+\.\d+\.\d+")
 URL = re.compile(r"https?://\S+")
 
 
-def clean(line):
+def clean(line: str) -> str:
     line = URL.sub(" ", line)
     line = VERSION.sub(" ", line)
     return re.sub(r"\([^)\s]*\.(?:png|jpe?g|svg|gif)\)(\{width=[\d.]+\})?", " ", line)
 
 
-def source_numbers(root):
+def read_report_lines(report_path: Path) -> list[str]:
+    if report_path.suffix.lower() == ".docx":
+        from docx import Document
+        doc = Document(str(report_path))
+        lines = [p.text for p in doc.paragraphs if p.text.strip()]
+        for t in doc.tables:
+            for r in t.rows:
+                lines.append(" | ".join(c.text.strip() for c in r.cells))
+        return lines
+    return report_path.read_text(encoding="utf-8").splitlines()
+
+
+def source_numbers(root: Path):
     decimals, integers = [], set()
     for path in Path(root).rglob("*"):
-        if path.suffix.lower() not in {".json", ".csv", ".md", ".txt"} or not path.is_file():
+        if path.suffix.lower() not in {".json", ".csv", ".md", ".txt", ".arc"} or not path.is_file():
             continue
         text = path.read_text(encoding="utf-8-sig", errors="replace")
         decimals += [float(x) for x in re.findall(r"\d+\.\d+", text)]
@@ -45,7 +59,7 @@ def main():
     decimals, integers = source_numbers(args.dir)
     rounded = {}
     bad, checked = [], 0
-    for no, raw in enumerate(args.report.read_text(encoding="utf-8").splitlines(), 1):
+    for no, raw in enumerate(read_report_lines(args.report), 1):
         line = clean(raw)
         for m in DECIMAL.finditer(line):
             token = m.group(1)

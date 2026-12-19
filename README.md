@@ -11,7 +11,7 @@
   - **역합성 경로**: AiZynthFinder(USPTO/ZINC) + SynthEx(비제약 8-attempt 원자 매핑 `[13, 14]` 실패 분석 및 2단계 RouteJSON 검증)
   - **반응 조건**: ASKCOS Context Recommender vs Parrot 조건·역할·온도 대조
   - **수율 예측 & 적용 범위 판정**: Yield-BERT (`rxn_yields`), DRFP 회귀 모델 + Out-of-Domain 적용 가능성 판정
-  - **가산점 심화 분석**: MOPAC PM7 양자계산(반응물·생성물 에너지 및 HOMO/LUMO 오비탈), EPI Suite BP/MP 기반 반응 상태 분석, Jmol 3D CPK 입체 접근성
+  - **물리화학적·3차원 심화 분석**: MOPAC PM7 양자계산(반응물·생성물 생성열 및 2×2 3D HOMO/LUMO 오비탈), PubChem·CRC 핸드북 1 atm BP/MP 기반 상전이 상태 분석, Jmol 3D CPK 입체 구조 점검
 
 ---
 
@@ -19,9 +19,10 @@
 
 | 폴더 / 파일 | 역할 | 주요 내용 |
 |---|---|---|
-| `skill/synthesis-report/` | Solar Pro 4 재현용 지침서 및 후처리 스크립트 | `SKILL.md`, `scripts/` (`collect_results.py`, `make_figures.py`, `make_sumatriptan_route_fig.py`, `make_sumatriptan_mechanism_fig.py`, `check_numbers.py`, `md_to_docx_shared.py`, `audit_report_quality.py`) |
-| `results/sumatriptan/` | 원본 모델 출력 및 단계별 해석·시행착오 자료 | `input.json`, `step_notes.md`, `attempt_log.md`, `render_supporting_figures.py`, `raw/` (6개 모델 원본, `mopac/`, `episuite_results.json`, `bp_mp_state_analysis.json`, `candidate_screening.json`, `model_versions.json`) |
-| `report/` | 최종 한국어 합성 보고서 및 논문급 그림 | `report.md`, `report.docx`, `figures/` (`fig1` 경로도, `fig1b` 메커니즘, `fig2` 조건·구조, `fig3` MOPAC 에너지, `fig4` BP/MP 상태도, `fig5` HOMO/LUMO, `fig6` 3D CPK) |
+| `skill/synthesis-report/` | Solar Pro 4 재현용 핵심 스킬 및 검증 스크립트 | `SKILL.md`, `scripts/` (`build_analysis.py`, `verify_evidence.py`, `check_numbers.py`, `make_sumatriptan_route_fig.py`, `make_sumatriptan_mechanism_fig.py`, `md_to_docx_shared.py`, `audit_report_quality.py`) |
+| `skill/{docx,humanizer,scientific-visualization,scientific-writing}/` | 저장소 내장 단계별 동반 스킬 4종 | 시각화·학술 글쓰기·문체 다듬기·DOCX 조판 표준 번들 |
+| `results/sumatriptan/` | 원본 모델 출력, 파생 요약표, 문헌 원장 및 시행착오 기록 | `input.json`, `summary.json`, `tables/*.csv`, `external_literature_evidence.csv`, `step_notes.md`, `attempt_log.md`, `render_supporting_figures.py`, `raw/` (6개 모델 원본, `mopac/`, `bp_mp_state_analysis.json`, `candidate_screening.json`, `model_versions.json`) |
+| `report/` | 최종 한국어 합성 보고서 및 300-DPI 그림 8종 | `report.md`, `report.docx`, `report.pdf`, `figures/` (`fig0` 다중 경로 비교, `fig1` 전체 경로도, `fig1b` 확대 메커니즘, `fig2` 조건·구조, `fig3` MOPAC 에너지, `fig4` BP/MP 상태도, `fig5` 2×2 HOMO/LUMO, `fig6` 3D CPK) |
 | `docs/` | 과제 체크리스트 및 인수인계 기록 | `ai-drug-organic-synthesis_체크리스트.md`, `ai-drug-organic-synthesis_인수인계.md` |
 | `기말고사_공지_원문.md` / `.docx` | LMS 공식 기말 프로젝트 공지 원문 | 배점 및 필수 요구사항 기준 |
 
@@ -50,12 +51,13 @@
 > "Read `README.md` and `skill/synthesis-report/SKILL.md` in this repository. Using the verified outputs under `results/sumatriptan/` and figures under `report/figures/`, regenerate the Korean synthesis report for Sumatriptan (`report/report.md` and `report/report.docx`) following all rules in `SKILL.md` (11pt body font, <= 20 pages including references, no fabricated numbers or unverified yields)."
 
 ```bash
-# 1) 결과 요약 및 그림 재생성 (선택)
-python skill/synthesis-report/scripts/collect_results.py --dir results/sumatriptan
+# 1) 파생 요약표 재계산 및 그림 재생성
+python skill/synthesis-report/scripts/build_analysis.py
 python skill/synthesis-report/scripts/make_sumatriptan_route_fig.py
 python skill/synthesis-report/scripts/make_sumatriptan_mechanism_fig.py
+python results/sumatriptan/render_supporting_figures.py
 
-# 2) 저널 스타일 DOCX 컴파일 및 18개 품질 게이트 자동 검증
+# 2) 학술지 스타일 DOCX 컴파일 및 20개 자동 품질 게이트(PDF 자동 추출 포함) 검증
 python skill/synthesis-report/scripts/md_to_docx_shared.py report/report.md report/report.docx
 python skill/synthesis-report/scripts/audit_report_quality.py
 ```

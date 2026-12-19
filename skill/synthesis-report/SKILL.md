@@ -1,209 +1,306 @@
 ---
 name: synthesis-report
-description: 물질 이름과 SMILES가 주어지면 합성 경로·반응 조건·수율 예측 모델을 실행하고, 그 결과만 근거로 구조 이미지가 들어간 합성 보고서(한국어, 20쪽 이하)를 작성한다. 약물의 합성 경로 예측, 조건·수율 모델 결과 정리, 합성 보고서 작성이 필요할 때 사용한다.
+description: 물질 이름과 SMILES 및 results/<이름>/의 검증된 모델 출력·문헌 원장을 감사하여 엄격한 출처 추적성, 통제 용어, 적용 범위(Applicability Domain) 판정 규칙을 적용하고, 20쪽 이하의 한국어 학술 제출 보고서(report/report.md, report/report.docx, report/report.pdf)와 재현 가능한 Solar Pro 4 평가 보고서를 생성한다.
 recommended_model: solar-pro4
 reasoning_effort: medium
 context_window: max
 ---
 
-# 입력
+# 목적 및 핵심 재현성 원칙 (Purpose & Core Reproducibility Principle)
 
-사용자가 주는 물질 정보:
+이 스킬은 AI 에이전트가 저장소에 보존된 6종 유기합성 AI 모델 및 물리화학·3차원 보조 분석 원본(`results/<이름>/raw/*`), 파생 요약표(`results/<이름>/tables/*.csv`), 외래 문헌 원장(`results/<이름>/external_literature_evidence.csv`), 시행착오 기록(`results/<이름>/attempt_log.md`)을 독립적으로 감사한 뒤, 처음부터 자기완결적이고 근거 추적이 가능한 한국어 학술 보고서(`report/report.md`, `report/report.docx`, `report/report.pdf`)를 작성하도록 지시한다.
 
-| 항목 | 필수 | 예 |
+- **Omx 평가 프로토콜 (Evaluation Protocol)**: Omx는 이 GitHub 저장소를 복제하여 지정된 보고서 작성 모델에게 `skill/`과 `results/sumatriptan/`으로부터 새 보고서를 작성하도록 요청한다. 반드시 이 스킬의 YAML 헤더에 명시된 모델·추론 설정(`solar-pro4`, `reasoning_effort: medium`, `context_window: max`)을 따르고 최대 컨텍스트를 사용한다(설정이 누락된 환경에서는 `Solar Pro 4` 및 최대 컨텍스트를 기본값으로 적용한다). 채점 전 새로 생성된 보고서를 기존 제출 보고서와 비교해 실질적 차이를 요약한다.
+- **신선한 산문 집필을 통한 분석 구조 및 결론 재현 (Blind-Draft & Fresh-Authoring Rule)**:
+  - `results/sumatriptan/raw/*`, `results/sumatriptan/tables/*.csv`, `results/sumatriptan/external_literature_evidence.csv`에서 직접 새로운 한국어 학술 산문을 작성한다. **기존 `report/report.md`의 저장된 문장을 그대로 복사하거나 수정 없이 `md_to_docx_shared.py`만 단순 재실행하는 것은 Solar가 작성한 재현으로 인정되지 않는다.**
+  - 동시에 필수 절 계층(`1.`, `2.`, `2.1.`, `2.2.`, `3.`, `4.`, `5.`, `5.1.`, `5.2.`, `5.3.`, `6.`, `6.1.`, `7. 참고문헌 (References)`), 6.1절의 **8개 표 스키마**(`<= 6열`), 6.2절의 **8개 그림(`그림 1`~`그림 8`)**, 그리고 표준 번호 매김 참고문헌(`1.`~`11.`, 본문 내 외래 문헌·특허·편람은 `(저자, 연도)` 표기 — 임의의 `[1]`, `[DB-01]`, `[LIT-01]` 대괄호 태그 금지)을 정확히 유지하며 참고문헌 포함 **20쪽 이하**(`11.0pt` 기준 약 10~13쪽)로 작성한다.
+- **수치·SMILES·식별자·문헌 날조 절대 금지**: 모든 정량 수치, SMILES, CAS 번호, PubChem CID, 특허 번호, DOI, URL은 반드시 `results/<이름>/` 안의 파일에서 직접 읽어야 하며 기억에 의존해 추정하지 않는다.
+- **보존된 원본 출력으로부터 파생 지표를 재계산**: `python skill/synthesis-report/scripts/build_analysis.py`는 고정된 `results/sumatriptan/raw/*`(MOPAC `.arc` 쌍극자 모멘트 및 ASKCOS 켈빈 온도 포함)를 읽어 섭씨 변환값, HOMO 에너지 차이, `summary.json`, `tables/table_*.csv`를 결정론적으로 재생성한다. 원본 파일이 누락되거나 검증이 실패한 경우가 아니면 외부 유료 API나 무거운 로컬 서버를 임의로 재호출해 보존된 스냅샷을 덮어쓰지 않는다.
+- **`report/report.docx` 수동 편집 절대 금지**: 문구, 레이아웃, 쪽수, 분석 결론을 고쳐야 할 때는 이 `SKILL.md`와 스크립트 및 `report/report.md`를 수정한 뒤 다시 컴파일한다.
+
+---
+
+# 1. 저장소 탐색, 단계별 동반 스킬 및 분석 재생성 (가장 먼저 실행)
+
+1. `README.md`와 `results/sumatriptan/input.json`을 읽어 저장소 구조(`results/sumatriptan/`, `skill/`, `report/`)와 대상 물질 정보(`Sumatriptan`, CAS `103628-46-2`, SMILES `CNS(=O)(=O)Cc1ccc2[nH]cc(CCN(C)C)c2c1`, MW `295.41 Da`)를 확인한다(새 물질이 입력된 경우 RDKit로 SMILES 파싱 가능 여부와 구조 일치 여부를 먼저 확인하고 실패 시 즉시 중단·보고한다).
+2. 저장소 루트에서 `python skill/synthesis-report/scripts/build_analysis.py`를 실행하여 `results/sumatriptan/summary.json`과 **6종 파생 요약 CSV**(`results/sumatriptan/tables/table_1_*.csv` ~ `table_6_*.csv`)가 오류 없이 재생성되는지 확인한다.
+3. RDKit·Matplotlib·Pillow 환경에서 그림 생성 스크립트(`make_sumatriptan_route_fig.py`, `make_sumatriptan_mechanism_fig.py`, `render_supporting_figures.py`)로 `report/figures/`의 **8종 300-DPI PNG 그림**이 정상 존재하는지 확인한다.
+4. 집필 전 `results/sumatriptan/attempt_log.md`(실제 수행한 5건의 시행착오·배운 점·개선 기록), `results/sumatriptan/step_notes.md`(단계별 결합 변화 및 메커니즘 검증 노트), **`results/sumatriptan/external_literature_evidence.csv`**(검증된 11건의 모델 논문·특허·편람·DB 원장)를 전수 확인한다.
+
+## 1.1. 단계별 번들 동반 스킬 및 품질 표준 (`skill/` 내장 4종)
+
+저장소를 복제한 직후 외부 설치 없이 즉시 참조할 수 있도록 4종의 동반 스킬이 `skill/` 아래에 함께 번들되어 있다(`skill/scientific-visualization/SKILL.md`, `skill/scientific-writing/SKILL.md`, `skill/humanizer/SKILL.md`, `skill/docx/SKILL.md`). 각 작업 단계에서 해당 동반 스킬의 핵심 규칙을 적용한다.
+
+| 작업 단계 | 저장소 내 동반 스킬 (`skill/`) | 필수 적용 핵심 표준 |
 |---|---|---|
-| 물질 이름 | 필수 | 프로프라놀롤 (propranolol) |
-| SMILES | 필수 | `CC(C)NCC(O)COc1cccc2ccccc12` |
-| 선택 이유 메모 | 선택 | 있으면 보고서 1절에 쓴다 |
+| **1. 데이터 및 문헌 감사** | *(내장 게이트 — 2절)* | `results/sumatriptan/raw/*` 및 `external_literature_evidence.csv`의 출처·식별자·조회일 확인; 켈빈→섭씨(`K - 273.15`) 정확 변환; 모델 점수와 실험 수율 엄격 분리; 학습 범위 밖 수율 출력은 외삽 진단값으로만 격리. |
+| **2. 분석 및 과학 시각화** | `skill/scientific-visualization/SKILL.md` | 300 DPI, 워드 본문 폭(`6.25"`)에 맞춘 `7.4~8.4 in` 타이트한 캔버스(축소 시 글자 뭉개짐 방지), 분자 여백 자동 크롭, 상·우측 축선 제거(`despine`), 색각 이상 안전 차분한 학술 팔레트(`#2B4C7E`, `#2A7B6F`, `#C85A32`, `#7D5A82`, `#C99738`), 이미지 내부 하단 미세 면책 문구 금지, 생성된 PNG 육안 검수로 라벨 잘림·겹침 0건 확인. |
+| **3. 과학적 서술 구성** | `skill/scientific-writing/SKILL.md` | **짧은 도입(1~2문장) → 그림/표 → 핵심 해석 및 한계** 순서 준수; 각 그림·표 옆에 해석 경계를 한 번씩 명확히 적고 6.1절에서 연구 의의와 구조적 한계를 종합; 외래 특허·논문·편람 주장 옆에 `external_literature_evidence.csv` 기반 `(저자, 연도)` 인용 표기; 1~5절에 초기 초안·코드 패치 이력 유출 금지. |
+| **4. 문체 다듬기 (Humanizer)** | `skill/humanizer/SKILL.md` | AI 특유의 기계적 문체 제거: 반복적인 `"A가 아니라 B다"` 부정 대비 구문(전체 2회 이하), 과장 수식어(`100%`, `완벽한`, `입증된`), 수동적 면책 상투어(`"참고용입니다"`), 본문 내 화살표 체인(`->`, `→`), LaTeX 잔재(`$...$`) 제거; 학부 전공생이 바로 이해할 수 있는 명확한 한국어 평서문(`~다`) 유지. |
+| **5. 학술 DOCX 조판** | `skill/docx/SKILL.md` | `Normal` 스타일과 모든 본문/카드 run에 `11.0pt`(`Calibri` + `Malgun Gothic`) 명시; `0.65"` 여백, `#1A1A1A`/`#2D3748` 차콜 제목, `#E8EAED` 헤더 + `#FFFFFF` 순백 본문 3선(booktabs) 표(`<= 6열`, `8.5pt`, 세로선·줄무늬 금지, 첫 열만 굵게), 모든 표 행에 `w:cantSplit`, 헤더 `w:tblHeader`, 명시적 셀 여백(`w:tcMar`), 수동 페이지 나누기 금지, 중앙 쪽번호 바닥글. |
+| **6. 자동 검증 및 심사 루프** | *(내장 게이트 — 7.2절)* | `python skill/synthesis-report/scripts/audit_report_quality.py` 실행(`verify_evidence.py`, `check_numbers.py` 미일치 0건, 자동 PDF 변환 및 쪽수 `<= 20쪽` 포함 **20/20 전 항목 PASS**) 후 12항목 적대적 심사자 자체 점검 완료. |
 
-SMILES를 RDKit로 읽지 못하거나 이름과 구조가 맞지 않으면 작업을 멈추고 사용자에게 알린다.
+---
 
-# 작업 폴더
+# 2. 집필 전 근거 및 적용 범위 감사 게이트 (Pre-Writing Evidence Audit Gate)
 
-```
-results/<영문 소문자 이름>/
-  input.json            입력 (name, name_ko, smiles)
-  raw/                  모델 원본 출력. 만든 뒤에는 고치지 않는다
-  names.json            화합물·반응 유형 이름. 검증된 이름만 넣는다
-  step_notes.md         단계별 반응 설명. 코드로 검증한 내용만 쓴다
-  summary.json, tables/ scripts/collect_results.py 가 만든다
-report/
-  report.md, report.docx, figures/
-```
+1. **출처 및 식별자 완결성**: 보고서에 인용하는 모든 화합물·반응·문헌은 `results/sumatriptan/raw/*` 또는 `external_literature_evidence.csv`에 SMILES, CAS 번호, PubChem CID, 모델 커밋/버전, 특허·DOI·URL 및 조회일이 기록되어 있어야 한다.
+2. **단위 및 물리량 규율**:
+   - ASKCOS 온도는 원본 JSON에 켈빈(`K`)으로 기록되므로 반드시 `°C = K - 273.15`로 변환해 소수 둘째 자리(`16.49 °C`, `14.60 °C`, `15.70 °C`, `41.67 °C`, `36.60 °C`, `56.03 °C`)로 표기하며, 단위가 정의되지 않은 `amt` 필드는 사용하지 않는다.
+   - MOPAC PM7 생성열(`kcal/mol`), 궤도 에너지(`eV`), 쌍극자 모멘트(`D`, `.arc` 원본의 `2.90`, `4.41`, `7.34 D`), 분자량(`Da`), 상전이 온도(`°C`, `1 atm`) 단위를 정확히 보존한다.
+3. **점수 해석 및 이종 모델 비비교 규율**:
+   - AiZynthFinder의 경로 점수(`0.9940`, 단계 수와 재고 도달률 기반 탐색 상태 점수) 및 정책 확률(`0.9232`, `0.0142`, 템플릿 적용 우선순위)은 **실험 수율이 아니다**.
+   - ASKCOS 점수(개별 시약 선택 확률의 곱, `0~1` 양수)와 Parrot 점수(시퀀스 빔 서치 로그 순위 점수, 음수)는 **산출 식과 척도가 완전히 다르므로 수치 크기를 직접 비교하지 않는다**. 대신 ① 반응 메커니즘상 필수 산 촉매 포함 여부, ② 동일 후보 내 성분 간 화학적 충돌(수소화물+물 등) 여부, ③ 예측 온도의 순물질 액체 범위(녹는점~끓는점) 부합 여부로 화학적 타당성을 교차 판정한다.
+4. **수율 모델 적용 범위(Applicability Domain) 2단계 판정**:
+   - 각 반응 단계와 수율 모델(Yield-BERT, DRFP)에 대해 ① 반응 유형이 모델의 학습 반응군(Buchwald–Hartwig 아릴 할라이드–아민 팔라듐 교차결합 등) 안에 있는가, ② 입력 표현(촉매·리간드·염기·용매 구성)이 학습 입력과 일치하는가를 점검한다.
+   - 둘 중 하나라도 `"아니오"`이면 역변환 원시 출력(`34.91%`, `28.67%`)은 표 4에 **파이프라인 작동 확인용 외삽 진단값**으로만 분리 기록하고 최종 보고 수율은 반드시 **`미평가`**로 판정한다(단계 수율을 곱한 전체 수율이나 수율 기반 경로 순위를 절대 만들지 않는다).
+5. **양자·물성·3D 보조 분석의 과학적 해석 경계**:
+   - **단분자 생성열 vs 반응열 분리**: 원소 조성이 서로 다른 개별 분자(알데히드, 히드라진, 수마트립탄)의 기체상 생성열 단순 차이는 탈수·탈암모니아 부산물(`H₂O`, `NH₃`) 및 용매화 에너지를 포함하지 않으므로 균형 반응식의 반응 엔탈피로 해석하지 않는다.
+   - **오비탈 위상 부호**: HOMO/LUMO 3D 등위면의 빨강·파랑은 양·음 정전하가 아니라 파동함수(`ψ`)의 반대 수학적 위상 부호다.
+   - **순물질 상전이 vs 혼합 용액 거동**: `1 atm` 순물질 녹는점·끓는점은 반응 온도에서의 기화 손실·응고 주의점을 알려주지만 다성분 반응액 내 실제 용해도를 직접 결정하지는 않는다.
+   - **정적 단일 형태 CPK 한계**: 기체상 최저에너지 단일 형태에서의 반응 중심 노출 확인은 용액 내 유연한 사슬의 다중 회전 이성질체 분포를 대체하지 않는다.
 
-`raw/`에 둘 파일과 이름은 이 저장소의 `results/propranolol/raw/`를 따른다.
+---
 
-# 절차
+# 3. 통제 용어 및 어휘 선택 규칙 (One Concept, One Term)
 
-단계마다 결과를 파일로 저장한다. 어느 단계든 실패하면 아래 "실패했을 때"를 따른다.
+보고서 전체에서 한 개념에는 하나의 통일된 학술 용어만 사용한다.
 
-1. **입력 점검** 위 입력 규칙을 확인하고 `input.json`을 만든다.
-2. **경로 예측** AiZynthFinder로 경로를 탐색하고 `aizynth_summary.json`, `aizynth_route.json`을 저장한다. 기본 설정(USPTO 정책, ZINC 재고)의 결과도 `aizynth_plain_summary.json`에 남긴다. 목표 분자가 재고에 있는지 `target_in_original_stock`으로 기록한다. 재고를 보충했으면 `aizynth_catalog_stock.json`에 출처와 조회일을 적는다. 채택한 경로의 단계를 정방향 순서로 `route_reactions.json`에 적는다.
-3. **단계 설명** 채택한 단계마다 결합 변화와 반응 유형을 `step_notes.md`에 쓴다. 구조 파싱, 원자 보존, 템플릿 재현을 코드로 확인한 내용만 쓰고, 확인하지 못한 부분은 "미확인"으로 둔다.
-4. **반응 조건** 단계마다 ASKCOS와 Parrot을 실행하고 원본을 `askcos_raw.json`, `parrot_raw.csv`로 저장한다.
-5. **수율** 단계마다 Yield-BERT와 DRFP 회귀를 실행하고, 아래 "수율 적용 판정"을 함께 기록해 `yieldbert_route_results.json`, `drfp_route_results.json`에 저장한다. 평가 성능은 `drfp_heldout_metrics.json`에 둔다.
-6. **버전 기록** 모델마다 저장소, 버전 또는 커밋, 체크포인트, 실행 여부를 `model_versions.json`에 쓴다.
-7. **취합** `python skill/synthesis-report/scripts/collect_results.py --dir results/<이름>`. `names_missing`에 나온 화합물은 `names.json`에 이름을 추가한다. 이름을 새로 지어내지 않는다.
-8. **그림** `python skill/synthesis-report/scripts/make_figures.py --dir results/<이름> --out report/figures` (RDKit, Pillow, matplotlib 필요).
-9. **보고서 작성** 아래 "보고서 구성"과 "문체와 근거"를 따라 `report/report.md`를 쓴다.
-10. **점검과 변환** `python skill/synthesis-report/scripts/check_numbers.py --report report/report.md --dir results/<이름>`이 근거 없는 수치를 보고하지 않을 때까지 `report.md`의 수치를 `summary.json`과 `tables/`에서 다시 가져온다. 그 뒤 `python skill/synthesis-report/scripts/md_to_docx.py report/report.md report/report.docx` (python-docx 필요).
+- **표준 통제 용어집**: `역합성(retrosynthesis)`, `몬테카를로 트리 탐색(MCTS)`, `정책 확률`, `경로 점수`, `히드라존 축합`, `Fischer 인돌 고리화`, `호변이성질화`, `[3,3]-시그마트로피 자리옮김`, `빔 서치(beam search)`, `적용 범위(Applicability Domain)`, `외삽 진단값`, `미평가`, `생성열(Heat of Formation)`, `최고 점유 분자 오비탈(HOMO)`, `최저 비점유 분자 오비탈(LUMO)`, `공간 채움(CPK) 모형`.
+- **절대 금지 표현 (하나라도 포함 시 Gate 06–12 FAIL)**:
+  - 강의·채점 메타 발언: `"수업 실습"`, `"수업 예시"`, `"수업 슬라이드"`, `"가산점 항목"`, `"기말 프로젝트 요구사항"`, `"과제 루브릭"` (제외 기준은 `"단일 단계 단순 골격 제외"`, `"ZINC 기본 재고 기등록 제외"`처럼 화학·데이터 규칙으로만 서술)
+  - 인위적 등급 라벨: 표 1의 `"Tier A"`, `"Tier B"`, `"Tier C"` (단순 적합도 순서 `1`~`8` 사용) 및 표 제목 끝의 `"(전체 요약; 원본 기록: results/...)"` 파일 경로 꼬리표
+  - `"그림 0"` 또는 `"Figure 0"` (모든 그림은 본문 등장 순서대로 `그림 1`부터 `그림 8`까지 연속 번호 부여)
+  - 과장·단정 수식어: `"100%"`, `"완벽한"`, `"입증된"`, `"최적임이 증명된"`
+  - 1~5절 과학 본문 내 초기 초안·패치 흔적 유출: `"CRLF"`, `"줄바꿈"`, `"이전 초안"`, `"폐기한"`, `"160-worker"`, `"핸들 제한"` (모든 시행착오 이력은 오직 **6절 표 7**에만 수록하여 1~5절이 처음 읽는 독자에게 완전히 자기완결적이게 유지)
+  - 본문 산문 및 표 셀 내부의 화살표 기호(`->`, `→`), 공백 없는 세미콜론(`;A`), LaTeX 수식 문법(`$...$`, `\text{...}` — 반드시 `ZnCl₂`, `H₂O`, `NH₃`, `-NH₂`, `C–N` 유니코드 사용)
+  - 본문 내 `[1]`, `[3]`, `[DB-01]`, `[LIT-01]` 등 대괄호 숫자 인용 태그 (모델명은 본문에서 이름으로 직접 부르고, 외래 논문·특허·편람만 `(Muddasani et al., 2006)`, `(Inman & Moody, 2013)`, `(Stewart, 2013)`, `(Rumble, 2023)`처럼 `(저자, 연도)` 형식으로 표기)
+  - 수동적 면책 상투어(`"참고용입니다"`, `"정확하지 않을 수 있습니다"`), 노트식 단편 구문, 영문 대문자 강조(ALL-CAPS), 과도한 줄표(`—` 본문 전체 12회 이하), 반복적 `"~가 아니라 ~다"` 기계적 부정 대비(전체 2회 이하), 본문에 인용되지 않은 도움말 URL.
 
-# 사용하는 모델
+---
 
-| 역할 | 모델 | 저장소 |
+# 4. 재현 가능한 모델 파이프라인 및 후보 선정 알고리즘
+
+## 4.1. 1단계 표본 약물 스크리닝 및 선정 규칙 (`candidate_screening.json`)
+
+1. **표본 후보군 구성**: 단일 단계 에스터화·아마이드화 위주의 단순 골격을 제외하고, 서로 다른 약효군과 주요 작용기(인돌, 설폰아마이드, 설폭사이드, 피페리딘, 비페닐, 피라졸 등)를 대표하는 분자량 `200–480 Da` 범위의 승인 약물 8종을 동일 조건(`USPTO` 확장 정책, `ZINC` 기본 재고, 탐색 시간 `15초`)으로 스크리닝한다.
+2. **선정 기준 (수율 모델 적용 가능성은 값만 기록하고 선정 기준에서 제외)**:
+   - ① 목표 분자 자체가 `ZINC` 기본 재고에 기등록된 약물 제외(`리도카인` 제외),
+   - ② `15초` 탐색 내 미해결(`이부프로펜`) 또는 `1단계` 단일 반응만 형성되어 단계 간 교차 비교가 불가능한 약물(`셀레콕시브`) 제외,
+   - ③ `4단계` 이상 우회 경로만 해결되거나(`플루르비프로펜`, `실데나필`) 불필요한 보호기·산화 우회 템플릿이 혼재한 차순위 대안(`모다피닐`, `도네페질`) 대비, **입체중심이 `0개`여서 2D/3D 이성질체 모호성이 없고 ZINC 재고 출발물질 2종으로부터 명확한 2단계 경로가 도출되며 실제 산업 특허 공정과 메커니즘 비교가 가능한 `수마트립탄`을 최종 선정**한다.
+
+## 4.2. 지정 6종 모델 및 3종 보조 분석 실행·해석 명세
+
+| 구분 | 도구 (버전 / 환경) | 핵심 입력 및 실행 경로 | 원본 출력 (`results/sumatriptan/raw/`) | 핵심 해석 및 검증 규칙 |
+|---|---|---|---|---|
+| **경로 1** | **AiZynthFinder** (`4.4.1`, `21ff546d`) | 목표 SMILES, `uspto` 정책 + `zinc` 재고 (`tree_search` -> `build_routes`) | `aizynth_summary.json`, `aizynth_all_solved_routes.json`, `aizynth_route.json`, `route_reactions.json` | 해결된 상위 경로 후보들을 비교(`그림 1`)한 뒤 2단계 ZINC 종결 경로(`Route #2`, 점수 `0.9940`) 채택; 내부 라벨 `Unrecognized`를 원자 매핑으로 검증해 1단계 히드라존 축합·2단계 Fischer 인돌 고리화 확정. |
+| **경로 2** | **SynthEx** (`0.1.0`, `e4ff392e`) | ① Solar Pro 4 무제약 자동 추론(`synthex plan`, 제안 8회·수정 3회, 총 42회 호출) / ② 별도 2단계 측쇄 `RouteJSON`(`synthex route validate/render`) | `synthex_full_8att_manifest.json`, `synthex_full_8att_strategies.json`, `synthex_agent_route.json`, `synthex_agent_rendered.yaml` | 자동 추론은 1단계 `C13–C14`(`map 13–14`) 절단 통과 후 2단계에서 이미 분리된 `[13, 14]` 재호출 오류·벤즈이미다졸 오인·방향족 결합 절단 차단 한계 노출; 별도 구성한 측쇄 2단계(`S1`: `C15–N16` + `*Br`, `S2`: `S3–N2` + `*Cl`)는 `valid routejson-1.0` 렌더링 통과(`solved: false`). |
+| **조건 1** | **ASKCOS** (`1.0-cpu` Docker, 포트 `9901`) | `POST /api/v2/condition/FP` (`n_conditions: 3`) | `askcos_raw.json` -> `tables/table_3_conditions_top3.csv` | `K - 273.15` 섭씨 변환 필수; 1단계 에탄올(`16.49 °C`, 3위 에탄올+염산 `15.70 °C`), 2단계 1위 아세토니트릴(`41.67 °C`, **산 촉매 누락**) 및 3위 염화아연(`ZnCl₂`, `56.03 °C`). |
+| **조건 2** | **Parrot** (USPTO CPU, `0fb23255`) | `inference.py` (`config_inference_use_uspto.yaml`) | `parrot_raw.csv` -> `tables/table_3_conditions_top3.csv` | 역할 슬롯 분리 출력(온도 미출력); 1단계 에탄올/염산(`-0.8354`), 2단계 포름산(`-1.2470`)·아세트산(`-3.1380`) 제시로 ASKCOS 2단계 1위의 산 누락 보완. |
+| **수율 1** | **Yield-BERT** (`rxn_yields` `0.0.1`, `FullCV_01`) | 단계별 반응 SMILES, 단일 프로세스 CPU 추론 후 학습 평균(`32.71%`)·표준편차(`27.16%`) 역변환 | `yieldbert_route_results.json` -> `tables/table_4_yields.csv` | 표준화 z-score(`+0.080859`, `-0.148704`) 역변환 값(`34.91%`, `28.67%`)은 Buchwald–Hartwig 학습 영역 밖이므로 외삽 진단값으로만 기록하고 보고 수율은 `미평가` 확정 + 문헌 기준치·소규모 HPLC/단리 수율 실측 대안 제시. |
+| **수율 2** | **DRFP** (`0.1.dev1`) | `DrfpEncoder.encode` (`2048`비트, 반경 3, rings) | `drfp_route_results.json` -> `tables/table_4_yields.csv` | 단계별 활성 비트(`35 / 2048`, `69 / 2048`) 확인; 해당 반응군·조건 회귀 학습 범위 밖이므로 수율 `미평가`. |
+| **보조 1** | **MOPAC 23.2.5** (`PM7`) + **Jmol 16.4.23** | `PM7 OPT GRAPHF CHARGE=0` 최적화 및 `.mgf` 3D HOMO/LUMO 렌더링(`set defaultLoadFilter ';'`, `mo cutoff 0.04`) | `mopac_summary.json`, `mopac/*.out`, `mopac/*.arc`, `mopac/*.mgf` | 세 분자 모두 `JOB ENDED NORMALLY`; `.arc` 실측 쌍극자(`2.90`, `4.41`, `7.34 D`), 히드라진 HOMO(`-8.633 eV`) vs 알데히드 LUMO(`+0.739 eV`) 및 수마트립탄 HOMO/LUMO **2×2 공간 분포(`그림 6`)** 위치선택성 해석. |
+| **보조 2** | **PubChem & CRC 1 atm 상전이 대조** | CAS 및 PubChem CID 교차 검증된 `1 atm` 실측 녹는점·끓는점과 ASKCOS 온도 대조 | `bp_mp_state_analysis.json` -> `tables/table_6_bp_mp.csv` | 기체 염화수소(`-85.05 °C`)의 에탄올성/수용액 정량 투입 및 아세트산 응고(`16.6 °C`) 대비 포름산(`8.4 °C`) 또는 아세토니트릴+`ZnCl₂`(`56.03 °C`) 실험 조합 확정. |
+| **보조 3** | **3D CPK 공간 채움 모형** (`Jmol`) | MOPAC PM7 최적화 구조 `spacefill 100%`, `rotate best` 사선 시점 | `report/figures/fig6_3d_cpk_accessibility.png` | 말단 포밀기(`-CH=O`)와 파라 히드라진(`-NH₂`) 외부 노출 확인 및 정적 단일 형태 한계 명시. |
+
+---
+
+# 5. 절별 분량 예산, 학부 독자 수준 집필 규칙 및 DOCX 정밀 조판 규격
+
+## 5.1. 절별 분량 가이드 및 독자 이해 목표 (20쪽 상한 내 균형 유지)
+
+제출 보고서는 유기합성학 수업을 수강한 학부생이 명확히 이해할 수 있어야 하며, 표·그림·참고문헌을 모두 포함해 **20쪽 이하**(`11.0pt` 본문 기준 약 10~13쪽)여야 한다. 아래 글자수 범위는 기계적 분량 채우기나 필수 근거 삭제가 아니라 절별 설명 깊이를 균형 있게 유지하기 위한 가이드다.
+
+| 구간 | 본문 산문 분량 가이드 (공백 포함 글자수) | 독자가 이해해야 할 핵심 내용 |
 |---|---|---|
-| 합성 경로 | AiZynthFinder | https://github.com/MolecularAI/aizynthfinder |
-| 합성 경로 | SynthEx | https://github.com/schwallergroup/synthex/tree/submission |
-| 합성 조건 | ASKCOS context_recommender | https://gitlab.com/mlpds_mit/askcosv2/context_recommender |
-| 합성 조건 | Parrot | https://github.com/wangxr0526/Parrot |
-| 산출율(수율) | Yield-BERT (rxn_yields) | https://github.com/rxn4chemistry/rxn_yields |
-| 산출율(수율) | DRFP | https://github.com/reymond-group/drfp |
+| **제목 · 부제 · 도입 요약** | 650–900자 (2문단) | 대상 물질(수마트립탄), 8종 표본 스크리닝 선정 기준, 2단계 경로(`0.9940`), 단계별 교차 조건, 수율 `미평가` 판정 이유 및 실험 검증 필요성. |
+| **1. 후보 약물 스크리닝 및 선정** | 500–750자 | 약효군·작용기 대표 표본 8종 구성, ZINC 재고·단계 수·입체중심 기준 탈락 사유 및 수마트립탄 선정 근거. |
+| **2.1. AiZynthFinder 경로 및 메커니즘** | 1,050–1,450자 | MCTS 정의, 해결 경로 후보 비교(`그림 1`) 및 `Route #2` 채택 이유, 비수율 점수 해석, 전체 경로(`그림 2`)·확대 전자 이동 메커니즘(`그림 3`, 물결선 절단부·120° 결합각) 3문단 해설 및 실제 특허 공정(아세탈·에틸 폴리인산)과의 차이. |
+| **2.2. SynthEx 실행 평가** | 850–1,200자 | Solar Pro 4 42회 자동 추론의 1단계(`C13–C14`) 절단 통과와 2단계 `[13, 14]` 재호출 오류·벤즈이미다졸 오인·방향족 결합 제약, 그리고 이와 별개로 구성한 측쇄 2단계(`C15–N16`, `S3–N2`) `RouteJSON` 렌더링 검증 대조. |
+| **3. 반응 조건 추론 및 교차 비교** | 1,100–1,500자 | 확률 곱(ASKCOS)과 빔 서치 로그 점수(Parrot)의 필요성·정의·비비교 원칙, 3가지 화학적 타당성 판정 기준, 엔히드라진 호변이성질화 설명, ASKCOS 2단계 1위 산 누락 보완 및 단계별 최종 우선 실험 조건 결론. |
+| **4. 수율 예측 및 적용 범위 판정** | 700–1,000자 | 적용 범위 정의, Buchwald–Hartwig 학습 데이터와의 불일치, 외삽 진단값(`34.91%`, `28.67%`) 격리 및 실제 수율 확보를 위한 2가지 대안(문헌 단리 수율 분리 참조 + 소규모 실험 HPLC/단리 수율 실측). |
+| **5.1. MOPAC PM7 양자 계산** | 950–1,350자 | 생성열·HOMO/LUMO 정의, 단분자 생성열과 반응열 구분, **2×2 3D 오비탈(`그림 6`)**에서 1단계 히드라진 HOMO(`-NH₂`)–알데히드 LUMO(`C=O`) 위치선택성 및 수마트립탄 HOMO/LUMO·위상 부호 해석. |
+| **5.2. 순물질 상전이 물성 대조** | 750–1,100자 | NCBI PubChem(CAS/CID) 및 CRC 핸드북(`1 atm` 실측 기준 편람) 출처 설명, 기체 염화수소·아세트산 응고점 점검 및 1·2단계 실제 실험 용매·산 투입 형태 확정 결론. |
+| **5.3. 3차원 CPK 입체 구조 점검** | 300–500자 | CPK 반데르발스 공간 채움 모형 정의, 말단 반응 중심 개방성 확인 및 용액 내 회전 이성질체 한계. |
+| **6. 시행착오 및 6.1. 의의·한계** | 도입 120–200자 + `6.1.` 카드 3개(650–950자) | 표 7(5건 실제 시행착오·배운 점·개선)과 표 8(6종 모델 버전·한계 종합) 제시 후, 다중 모델 교차 검증의 효용 / 전구체 안정성 및 실제 공정 간극 / 정량 수율 및 기체상 계산 경계 3개 카드 종합. |
+| **7. 참고문헌 (References)** | 11개 번호 목록 | 최상위 H1 절(`7. 참고문헌 (References)`), 본문·표에서 실제 사용한 11건의 논문·저장소·DB·특허·편람 전수 수록. |
 
-보고서 7절의 표에는 여섯 모델을 모두 쓰고, 실행하지 않은 모델은 "실행하지 않음"과 이유를 적는다.
+### 문단 구성 소프트 타깃 및 독자 친화적 집필 규칙
 
-# 모델별 입력·실행·출력·해석 주의
+- **한 문단은 하나의 핵심 질문만 다룬다**(대략 2~4문장). 메커니즘 설명처럼 단계가 나뉘는 내용은 한 덩어리로 뭉치지 않고 `1단계 메커니즘` / `2단계 메커니즘` / `실제 산업 특허 공정 대조`처럼 별도 문단으로 분리해 가독성을 높인다.
+- **낯선 전문 용어·약어는 첫 등장 시 한 번만 간결히 풀어서 정의**하고(`몬테카를로 트리 탐색`, `[3,3]-시그마트로피 자리옮김`, `빔 서치`, `호변이성질화`, `적용 범위`, `생성열`, `CPK 모형`, `PubChem`, `CRC 핸드북`), 이후 절에서는 같은 정의를 반복하지 않는다.
+- **시각 자료와 산문의 리듬 (`짧은 도입 -> 그림/표 -> 핵심 해석 및 한계`)**:
+  1. **그림/표 직전(1~2문장)**: 해당 표나 그림이 무엇을 어떤 기준으로 비교하는지 안내한다.
+  2. **그림 또는 표 배치**: 두 개의 그림을 연결 산문 없이 연속으로 붙여 놓지 않는다.
+  3. **그림/표 직후**: 표에 적힌 숫자를 그대로 다시 나열하지 말고, 그 시각 자료에서 읽히는 화학적 패턴·선택 근거·누락 보완·해석 한계를 풀어 쓴다.
 
-## AiZynthFinder
+## 5.2. 학술 DOCX 정밀 타이포그래피·색상·간격·굵게 규격 (`md_to_docx_shared.py`)
 
-- **입력** 목표 SMILES와 설정 파일(`config.yml`: 확장 정책 `uspto` 템플릿 모델, 재고 `zinc`)
-- **실행** 수업에서 확인한 Python API 호출 순서: `AiZynthFinder(configfile=...)` → `expansion_policy.select("uspto")` → `stock.select("zinc")` → `target_smiles = ...` → `tree_search()` → `build_routes()` → `extract_statistics()`, `routes.dicts`
-- **출력** 탐색 통계(`aizynth_summary.json`), 채택 경로 트리(`aizynth_route.json`)
-- **해석 주의** 경로 점수와 정책 확률은 수율이 아니다. 템플릿 분류 라벨은 실제 반응과 다를 수 있다(예: 말단 에폭사이드의 아민 개환이 "Reductive amination"으로 분류됨). 재고에 있다는 기록은 구매 가능을 뜻하지 않는다. 최상위 경로가 1단계이거나 재고에서 완성되는 다단계 경로가 없으면 그 사실을 한계로 쓰고, 탐색 설정을 바꿨다면 바꾼 내용을 쓴다.
+| 문서 요소 | 글꼴, 크기 및 스타일 | 색상 (Hex) | 정렬 및 들여쓰기 | 문단 간격 및 줄간격 | 테두리 / 음영 / 페이지네이션 XML |
+|---|---|---|---|---|---|
+| **페이지 설정** | Letter (`8.5" × 11"`), 사방 여백 `0.65"` (본문 폭 `7.20"`) | — | — | 바닥글 거리 `0.35"` | 수동 페이지 나누기(`add_page_break`) 절대 금지 |
+| **Normal 기본 스타일** | `Calibri` + `Malgun Gothic` `11.0pt` 명시 | `#1A1A1A` | 왼쪽 정렬 | `line_spacing = 1.12` | `Normal` 글자 크기를 `None`으로 두지 않음 |
+| **보고서 제목 (`# `)** | `15.5pt` **굵게(Bold)** | `#1A1A1A` | **가운데 정렬** | `before=0pt`, `after=2pt` | 간결한 단일 명사구, `keep_with_next=True` |
+| **보고서 부제 (`*...*`)** | `10.5pt` *기울임(Italic)* (굵게 금지) | `#2D3748` | **가운데 정렬** | `before=0pt`, `after=6pt` | 6종 모델·보조 검증 범위 및 CAS·분자량 요약 |
+| **대제목 H1 (`## `)** | `13.5pt` **굵게** (명사구) | `#1A1A1A` | 왼쪽 정렬 | `before=10pt`, `after=3pt` | 하단 얇은 구분선(`sz=6`, `#D1D5DB`), `keep_with_next=True` |
+| **소제목 H2 (`### `)** | `10.8pt` **굵게** (명사구, 번호 뒤 마침표 `2.1.`) | `#2D3748` | 왼쪽 정렬 | `before=7pt`, `after=2pt` | 테두리 없음, `keep_with_next=True` |
+| **일반 본문 문단** | `11.0pt` 보통(Regular) — **본문 내 굵게 금지** | `#1A1A1A` | 왼쪽 정렬 | `before=1pt`, `after=4pt`, `1.12` | 문단 사이 빈 엔터 줄 금지, `keep_together=True` |
+| **6.1절 요약 카드 (`- **리드**: 본문`)** | `11.0pt`: **짧은 리드 구절만 굵게** + 본문 보통 | `#1A1A1A` | 왼쪽, `left_indent=0.12"` | `before=2pt`, `after=4pt`, `1.10` | `keep_together=True`; 3개 카드 리드 형식 통일 |
+| **표 제목 (`표 N. ...`)** | `9.0pt` **굵게** (표 **위** 배치, 경로 꼬리표 생략) | `#2D3748` | 왼쪽 정렬 | `before=5pt`, `after=2pt` | `keep_with_next=True` |
+| **표 헤더 행** | `8.5pt` **굵게** | `#1A1A1A` | 열별 정렬 | `0pt/0pt`; 셀 여백 상하 `46`, 좌우 `70 dxa` | 배경 `#E8EAED`, 하단선 `#9CA3AF`(`sz=8`), `w:tblHeader`, `w:cantSplit` |
+| **표 본문 행** | `8.5pt` 보통 (**첫 열 Col 0만 굵게**) | `#1A1A1A` | 열별 정렬; 수직 가운데 | `0pt/0pt`, `1.04`; 여백 상하 `34`, 좌우 `70 dxa` | 순백 `#FFFFFF` 배경, `#D1D5DB` 수평선만(세로선·줄무늬 금지), **전 행 `w:cantSplit`** |
+| **그림 이미지** | 300-DPI PNG (`6.25"` 폭 삽입, 원본 `7.4~8.4"` 캔버스) | 흰색 배경 | **가운데 정렬** | `before=4pt`, `after=0pt` | `keep_with_next=True`로 캡션과 분리 방지 |
+| **그림 캡션 (`그림 N.`)** | `8.6pt` *기울임* (**굵게 절대 금지**) | `#4B5563` | **가운데 정렬** | `before=2pt`, `after=6pt` | 패널(`(a)/(b)` 또는 `(A)/(B)`), 시각 기호, 해석 경계 완결 서술 |
+| **페이지 바닥글** | `8.0pt` 보통 + 동적 `PAGE` 필드 | `#4B5563` | **가운데 정렬** | `0pt/0pt` | 과목·주제 약칭 + `| Page <PAGE>` |
+| **참고문헌 (`7. 참고문헌`)** | `8.4pt` 보통, `1.`~`11.` 번호 목록 | `#1A1A1A` | 왼쪽, `left=0.20"`, `first=-0.20"` | `before=0pt`, `after=2pt`, `1.05` | 내어쓰기(hanging indent), 본문 실제 인용 문헌만 수록 |
 
-## SynthEx
+### 엄격한 굵게(Bold) 배치 및 표 셀 패딩 규칙 (`audit_report_quality.py` 강제 검증)
+- **굵게(Bold)가 허용되는 위치**: 보고서 제목, H1/H2 제목, 표 제목(`표 N.`), 표 헤더 행, **표 첫 번째 열(`Col 0`)**, 그리고 **6.1절 요약 카드의 짧은 리드 어구(`run[0].bold = True`)**에 한한다.
+- **굵게(Bold)가 절대 금지되는 위치**: **일반 본문 서술 문단 전체**, 6.1절 카드의 본문 설명(`run[1].bold = False` 필수), **그림 캡션(`그림 N.`은 반드시 `8.6pt Italic, bold = False`)**, 표 본문 `Col 1..n`, 그리고 `7. 참고문헌`.
 
-- **입력** ReactionJSON, RouteJSON. 새 목표 물질에는 LLM 호출(예: Gemini)이 필요해 키와 비용이 든다.
-- **실행** 오프라인 데모는 키 없이 실행되지만 LLM 응답이 시뮬레이션이다.
-- **해석 주의** 자동 실행이 끝까지 완료되지 않을 수 있다(수업 준비 때 아스피린은 경로 생성 단계에서 실패했다). 실행했다면 완료한 단계와 실패한 지점을 쓰고, 실행하지 않았다면 사용하지 않았다고 쓴다.
+---
 
-## ASKCOS context_recommender
+# 6. 제출 보고서 설계 및 재현 콘텐츠 청사진
 
-- **입력** JSON `{"smiles": "<반응 SMILES>", "reagents": [], "n_conditions": 3}`
-- **실행** 서비스(CPU Docker 이미지)를 띄우고 `POST http://localhost:<포트>/api/v2/condition/FP`. 수업 준비 때 포트는 9901이었다.
-- **출력** 후보 목록. 후보마다 `agents`(성분), `temperature`(K), `score`
-- **해석 주의** 온도는 켈빈이다(°C = K − 273.15). `amt`는 단위가 정의되지 않아 쓰지 않는다. 반응물만 `role`이 `REACTANT`이고 추가된 성분에는 역할이 없다. `score`는 시약 점수의 곱이며 수율이 아니다. 같은 후보 안의 성분끼리 반응하는지 확인한다(수소화물과 물 등).
+## 6.1. 제출 보고서 8개 표 정밀 스키마 (전 표 `<= 6열`, 깔끔한 명사구 표 제목)
 
-## Parrot
+표 제목에는 `(전체 요약; 원본 기록: results/...)` 같은 파일 경로 부연 문구를 붙이지 않고 간결한 명사구만 쓴다.
 
-- **입력** 반응 SMILES를 한 줄씩 적은 텍스트 파일
-- **실행** `python inference.py --config_path configs/config_inference_use_uspto.yaml --input_path <입력.txt> --output_path <출력.csv> --num_workers 1 --inference_batch_size 1 --gpu -1`
-- **출력** CSV(`rxn_smiles, top-k, catalyst1, solvent1, solvent2, reagent1, reagent2, scores`)
-- **해석 주의** 공개 USPTO 설정은 온도를 예측하지 않는다. 빈 칸은 빈 슬롯이다. 성분은 칸 이름 그대로 역할(용매, 시약, 촉매)로 쓴다. `scores`는 빔 서치 순위 점수이며 수율이나 확률이 아니다. ASKCOS와 표기가 다를 수 있다(수산화나트륨: `O[Na]`, `[Na+].[OH-]`). 같은 화합물인지 이름으로 맞춰 비교한다.
+| 표 번호 | 근거 파일 (`results/sumatriptan/`) | 정확한 열 구성 (`<= 6열`) | 데이터 행 수 | 핵심 수록 내용 및 형식 규칙 |
+|---|---|---|---|---|
+| **표 1** | `raw/candidate_screening.json` (`tables/table_1_candidate_screening.csv`) | `순서 \| 후보 약물 (약효 분류) \| MW (Da) / 입체중심 \| ZINC 재고 \| 탐색 결과 (해결 경로 / 단계) \| 검토 판정 및 사유` | 8 | `Tier` 라벨 없이 적합도 순서 `1`~`8` 표기; 수마트립탄(`1`) 선정 및 리도카인·셀레콕시브·이부프로펜 탈락 사유 명시. |
+| **표 2** | `raw/route_reactions.json` (`tables/table_2_route_steps.csv`) | `단계 \| 정방향 반응 요약 \| 화학적 반응 유형 \| 정책 확률 \| 출발물질 재고 출처` | 2 | 화살표 기호 없이 자연어/콜론(`: ~ 생성`)으로 정방향 1단계(`0.9232`)·2단계(`0.0142`) 및 `ZINC` 출처 정리. |
+| **표 3** | `raw/askcos_raw.json`, `raw/parrot_raw.csv` (`tables/table_3_conditions_top3.csv`) | `단계 \| 순위 \| ASKCOS 제안 성분 (예측 온도) \| ASKCOS 점수 \| Parrot 용매 / 시약 슬롯 \| Parrot 점수` | 6 | 1·2단계 상위 3개 후보 전수 수록(1단계 3위 `에탄올 + 염산 15.70 °C`, `0.0235` 포함; 2단계 1위 `산 누락` 명시). |
+| **표 4** | `raw/yieldbert_route_results.json`, `raw/drfp_route_results.json` (`tables/table_4_yields.csv`) | `단계 (반응 유형) \| Yield-BERT 표준화 출력 \| 역변환 진단값 (%) \| DRFP 활성 비트 \| 학습 범위 일치 \| 최종 보고 수율` | 2 | `+0.080859`(`34.91%`), `-0.148704`(`28.67%`), `35 / 2048`, `69 / 2048`, `아니오 (범위 밖)`, `미평가`. |
+| **표 5** | `raw/mopac_summary.json`, `raw/mopac/*.arc` (`tables/table_5_mopac.csv`) | `분자 (합성 단계 역할) \| 생성열 (kcal/mol) \| HOMO (eV) \| LUMO (eV) \| HOMO–LUMO 간격 (eV) \| 쌍극자 모멘트 (D)` | 3 | 알데히드(`-44.04`, `2.90 D`), 아릴 히드라진(`-40.93`, `4.41 D`), 수마트립탄(`-50.88`, `7.34 D`) `.arc` 검증값. |
+| **표 6** | `raw/bp_mp_state_analysis.json` (`tables/table_6_bp_mp.csv`) | `물질 (CAS / PubChem CID) \| 녹는점 (°C) \| 끓는점 (°C) \| 예측 온도 대비 순물질 상 및 실험 취급 주의` | 6 | 에탄올(`CID 702`), 염화수소(`CID 313`), 아세토니트릴(`CID 6342`), 포름산(`CID 284`), 아세트산(`CID 176`), 수마트립탄(`CID 5358`). |
+| **표 7** | `attempt_log.md` | `# \| 초기 시도 \| 확인된 문제점 \| 배운 점 \| 적용한 개선` | 5 | 실제 수행한 5건의 파이프라인 시행착오·배운 점·개선 요약(1~5절 본문에서 분리하여 이곳에만 수록). |
+| **표 8** | `raw/model_versions.json` | `역할 \| 모델명 (버전 / 환경) \| 실행 상태 \| 핵심 도출 결과 및 확인된 한계` | 6 | 지정 6종 모델 전수의 버전·커밋·실행 상태 및 핵심 도출 정보·한계 감사 요약. |
 
-## Yield-BERT (rxn_yields)
+## 6.2. 제출 보고서 8개 그림 데이터·논리·시각 청사진 (`report/figures/`, 워드 폭 최적화 300 DPI)
 
-- **입력** 성분을 모두 넣은 반응 SMILES(반응물, 촉매, 리간드, 염기, 첨가제 >> 생성물)
-- **실행** 저장소의 `trained_models/buchwald_hartwig/FullCV_01_split_2768/checkpoint-1730-epoch-10`을 불러 CPU로 추론하고 학습 평균·표준편차로 역변환한다. 전처리와 역변환은 저장소의 평가 노트북을 따른다.
-- **출력** 반응마다 예측 수율(%) 한 개(`raw_model_output_percent`)
-- **해석 주의** Buchwald–Hartwig 커플링으로 학습했다. 학습 범위 밖 반응에도 숫자는 나온다. 범위 안 대조 입력으로 오차를 함께 보고한다.
+모든 그림은 워드 본문 삽입 폭(`6.25"`)에서 글자와 분자 구조가 선명하게 읽히도록 `7.4~8.4 in` 타이트한 캔버스로 생성하며, 분자 주변 빈 흰 여백을 자동 크롭하고 이미지 내부 하단에 깨알 같은 면책 문구를 넣지 않는다.
 
-## DRFP + 회귀 모델
+| 보고서 그림 | 파일명 (`report/figures/`) | 입력 데이터 및 생성 스크립트 | 시각 구성, 팔레트 및 필수 표기 사항 |
+|---|---|---|---|
+| **그림 1** | `fig0_sumatriptan_all_routes.png` | `raw/aizynth_all_solved_routes.json` | AiZynthFinder가 도출한 해결 경로 후보 비교 그리드; 2단계 ZINC 재고 종결 채택 경로(`Route #2`, 점수 `0.9940`)를 주황색 강조 테두리와 선정 사유 박스로 구분. |
+| **그림 2** | `fig1_sumatriptan_route.png` | `raw/route_reactions.json` (`make_sumatriptan_route_fig.py`) | `8.4 × 5.7 in` 정방향 2단계 전체 분자 경로도; 여백 크롭된 대형 RDKit 분자 구조 + 비겹침 적색 곡선 전자 이동 화살표 + 신규 `C=N` 결합 및 신규 인돌 고리 강조. |
+| **그림 3** | `fig1b_sumatriptan_mechanism.png` | `step_notes.md` (`make_sumatriptan_mechanism_fig.py`) | `7.8 × 5.3 in` 반응 중심 확대 전자 이동 메커니즘: `(A)` 1단계 친핵 공격·탈수 축합, `(B)` 2단계 엔히드라진 `[3,3]`-시그마트로피 자리옮김(정육각형 120° 기하) + 생략 골격 연결부 IUPAC 수직 물결선(절단선) 표기. |
+| **그림 4** | `fig2_conditions_structures.png` | `raw/askcos_raw.json`, `raw/parrot_raw.csv` | 1·2단계 상위 조건 후보 주요 용매·산 촉매(에탄올, 메탄올, 아세토니트릴, 염산, 포름산, 아세트산, 염화아연) 2D 구조 비교 그리드. |
+| **그림 5** | `fig3_mopac_energy_profile.png` | `raw/mopac_summary.json` (`render_supporting_figures.py`) | `7.5 × 3.35 in` 2패널 차트: `(a)` 기체상 단분자 생성열 막대(`#2A7B6F`, `#2B4C7E`, `#C85A32`), `(b)` HOMO(`#2B4C7E` 원형)·LUMO(`#C85A32` 마름모) 에너지 준위(`xlim` 여유 확보로 축선 겹침 0건). |
+| **그림 6** | `fig5_sumatriptan_homo_lumo.png` | `raw/mopac/*.mgf` (`render_all_mo_clean.spt` + `render_supporting_figures.py`) | `7.4 × 4.9 in` **2×2 3D 경계 오비탈 등위면 비교**: `(a)` 아릴 히드라진 HOMO(`-8.633 eV`), `(b)` 알데히드 LUMO(`+0.739 eV`), `(c)` 수마트립탄 HOMO(`-8.610 eV`), `(d)` 수마트립탄 LUMO(`-0.473 eV`), 여백 자동 크롭 및 Jmol 기본 텍스트 완전 제거. |
+| **그림 7** | `fig4_bp_mp_phase_chart.png` | `raw/bp_mp_state_analysis.json` (`render_supporting_figures.py`) | `7.5 × 3.55 in` 용매·시약 5종의 `1 atm` 액체 온도 범위(수평 막대) + ASKCOS 예측 온도 3종(`16.49`, `41.67`, `56.03 °C`) 수직선 중첩 도표. |
+| **그림 8** | `fig6_3d_cpk_accessibility.png` | `raw/mopac/*.mgf` (`render_cpk_best.spt` + `render_supporting_figures.py`) | `7.5 × 2.75 in` 1×3 3D CPK 반데르발스 공간 채움 모형: `(a)` 4-(디메틸아미노)부탄알, `(b)` 아릴 히드라진 친핵체, `(c)` 수마트립탄, 여백 자동 크롭 대형 렌더링. |
 
-- **입력** 반응 SMILES(반응물, 용매, 염기 >> 생성물)
-- **실행** `DrfpEncoder.encode(...)`로 2048비트 지문(반경 3, rings, 수소 포함)을 만들고, 저장소의 AstraZeneca ELN 자료(학습·검증 577건)로 랜덤 포레스트(1000그루)를 학습한다. 시험 225건으로 성능을 잰다.
-- **출력** 예측 수율(%), 나무 간 표준편차, 시험 MAE와 R²
-- **해석 주의** DRFP 자체는 지문이며 수율은 회귀 모델이 낸다. 입력 구성이 학습 입력과 다르면 숫자를 수율로 쓰지 않는다.
+## 6.3. 절별·문단별 순서 청사진 (Ordered Section-by-Section Blueprint)
 
-# 수율 적용 판정
-
-단계마다 두 모델에 대해 다음 둘을 확인하고 `applicable_as_yield_prediction`과 이유를 기록한다.
-
-1. 반응 유형이 모델의 학습 범위 안에 있는가
-2. 입력 구성(조건 성분 포함 여부)이 학습 입력과 같은가
-
-둘 다 "예"일 때만 그 값을 수율로 보고한다. 하나라도 "아니오"이면 원시 수치는 표에 진단값으로만 두고 보고 수율은 "예측하지 못함"으로 쓴다. 단계 수율을 곱한 전체 수율이나 수율에 따른 경로 순위를 만들지 않는다.
-
-# 보고서 구성
-
-필수 내용은 선택한 물질과 이유, 경로·조건·수율 결과, 모델의 성능과 한계(예측이 실패한 경우)다. 20쪽 이하로 쓰고, 표와 그림을 먼저 두고 문장은 해석만 쓴다.
-
-| 절 | 내용 | 표·그림 |
-|---|---|---|
-| 요약 | 경로, 조건, 수율 결과 한 줄씩 | |
-| 1. 선택한 물질과 이유 | 구조나 results의 사실에 근거한 이유 | |
-| 2. 합성 경로 | 단계별 반응과 반응 유형, 채택 기준, 재고 기록 | 그림 1 정방향 경로 구조, 표 1 단계 정리 |
-| 3. 합성 조건 | 단계마다 두 모델의 상위 3개 후보와 검토 | 표 2~3, 그림 2 성분 구조 |
-| 4. 산출율(수율) | 두 모델의 원시 출력, 적용 판정, 보고 수율 | 표 4 |
-| 5. 합성 실험에 대한 결론 | 모델 결과를 취합한 단계별 조건과 수율 | 표 5 |
-| 6. 모델의 성능과 한계 | 예측이 실패하거나 쓸 수 없던 경우, 평가 성능 | 표 6, 그림 3 |
-| 7. 사용한 모델과 설정 | 여섯 모델의 저장소, 버전, 설정, 실행 여부 | 표 7 |
-
-추가 분석(하네스별 결과 비교, MOPAC 계산, EPI Suite의 끓는점·녹는점으로 본 물질 상태, Discovery Studio Visualizer의 3차원 구조로 본 반응물 접근성)을 했다면 8절에 결과와 그림·표를 쓴다. 한 분석의 수치는 `results/<이름>/extra/`에 저장해 `check_numbers.py`가 확인하게 한다. 하지 않은 분석은 쓰지 않는다.
-
-# 문체와 근거
-
-- 한국어 평서문(~다)으로 쓴다. 한 문단은 세 문장 이하다.
-- 수치, SMILES, 화합물 이름은 `summary.json`, `tables/`, `names.json`에서만 가져온다. 값이 없으면 "예측하지 못했다"고 쓴다.
-- 화학 설명(결합 변화, 반응 유형)은 `step_notes.md`에 있는 내용만 쓴다. 명칭, 원자 번호, 아민 차수를 새로 설명하지 않는다.
-- "참고용입니다", "정확하지 않을 수 있습니다" 같은 면책 문구를 쓰지 않는다. 한계는 어떤 값이 어떤 조건에서 맞지 않았는지로 한 번만 쓴다.
-- 작업 과정("요청에 따라", "스크립트를 실행하여"), 파일 경로, 파일 이름을 본문에 쓰지 않는다.
-- 같은 설명을 반복하지 않는다. 표에 있는 수치를 문장으로 다시 나열하지 않고, 표가 말하지 않는 판단만 쓴다.
-- 한 개념에는 한 이름을 쓴다. 산출율은 처음에 "산출율(수율)"로 쓰고 이후 "수율"로 쓴다.
-- 모델 점수(정책 확률, ASKCOS 점수, Parrot 점수)는 수율이 아님을 처음 나올 때 한 번 쓰고, 서로 다른 모델의 점수를 비교하지 않는다.
-
-# 실패했을 때
-
-한 단계가 실패하면 중단한 단계와 오류 메시지를 `results/<이름>/failures.md`에 쓰고, 보고서 6절에 같은 내용을 쓴다. 대체 값을 만들지 않는다. 모델이 숫자를 냈더라도 적용 판정이 "아니오"이면 실패 사례로 6절 표에 넣는다.
-
-# 완료 점검
-
-최종 답변에 다음을 쓴다.
-
-- 보고서 필수 내용 세 가지(물질 선택 이유, 경로·조건·수율 결과, 모델 성능과 한계)가 각각 몇 절에 있는지
-- 실행하지 않은 모델과 이유
-- `check_numbers.py` 결과(확인한 수치 수, 근거를 찾지 못한 수치 수)
-- 20쪽 이하인지
-
-# 재현과 개선
-
-같은 입력으로 다시 작성해도 채택 경로, 조건 후보, 수율 판정, 결론이 같아야 한다. 문체가 어색하거나 결과가 달라지면 `report.md`를 직접 고치지 않고 이 파일의 규칙(문체와 근거, 보고서 구성, 판정 규칙)을 고쳐서 다시 생성한다.
-
-
-# 공통 학술 문체 · Humanizer · 자기완결성 규칙 (`datamining-final-project` 통합)
-
-1. **통제 용어 및 절대 금지 표현 (Prohibited Wording)**:
-   - **수업·과제 메타 발언 금지**: `"수업 실습 예시 제외"`, `"수업 슬라이드에서"`, `"가산점 항목"`, `"기말 프로젝트 요구사항"` 같은 강의실·채점 기준 메타 표현을 보고서 본문·표·캡션에 절대 쓰지 않는다. 후보 제외 기준은 화학적·데이터적 규칙(예: `"단일 단계 단순 골격 제외"`, `"ZINC 기본 재고 기등록 제외"`)으로 직접 서술한다.
-   - **과장·홍보성 수식어 금지**: `"100%"`, `"완벽한"`, `"확실히 입증된"`, `"최적임이 증명된"` 등의 표현을 금지하고, 모델 출력은 `"합성 설계 가설"`, `"산 촉매 후보"`, `"외삽 진단값"`으로 정확히 한정한다.
-   - **AI 문체 습관(Humanizer) 제거**:
-     - `"A가 아니라 B다(not X, but Y)"` 식의 기계적 부정 대비 구문 남발을 금지한다(보고서 전체 2회 이하; 꼭 필요한 오해 방지 외에는 긍정 평서문으로 바로 뜻을 말한다).
-     - 본문 산문과 표 셀 안에 `->` 또는 `→` 화살표 체인을 넣지 않고 자연스러운 한국어 문장(`"~로부터 ~를 생성한다"`, `"~후 ~로 이어진다"`)으로 서술한다.
-     - `$...$`, `\text{...}` 등 LaTeX 수식 문법을 절대 쓰지 않고 유니코드 화학식(`ZnCl₂`, `H₂O`, `NH₃`, `C–N`, `×`)으로 표기한다.
-2. **본문 자기완결성 및 시행착오 분리 원칙**:
-   - **1~5절 본문은 처음 읽는 학부 전공 독자에게 완전히 자기완결적**이어야 한다. 작업 중 겪은 코드 패치나 초안 수정 이력(`CRLF 줄바꿈 버그`, `160-worker 멈춤`, `초기 제약 실패` 등)을 1~5절 과학 본문에 섞지 말고 오직 **6절 표 7(`results/sumatriptan/attempt_log.md` 기반 시도·문제점·배운 점·개선 기록)**에만 모아서 정리한다.
-   - 전문 용어(`MCTS`, `정책 확률`, `[3,3]-시그마트로피 자리옮김`, `적용 범위(Applicability Domain)`, `생성열`, `CPK 모형`)는 첫 등장 시 괄호나 짧은 어구로 한 번만 간결히 정의하고 이후 반복 설명하지 않는다.
-3. **시각 자료와 산문의 리듬 (`Brief framing -> Visual/Table -> Interpretation & limits`)**:
-   - 모든 표와 그림 앞에는 **1~2문장 도입(무엇을 어떤 기준으로 비교하는지)**을 두고, 표·그림 직후에 **핵심 패턴 해석과 한계 1~2문장**을 배치한다.
-   - **두 개의 그림을 연결 산문 없이 연속으로 배치하지 않는다.** 표에 적힌 모든 숫자를 산문에서 다시 줄줄이 나열하지 않는다.
-   - 모든 H1/H2 소제목은 간결한 **명사구**로 작성하며(`어떻게/왜/무엇` 의문절 금지), H2 번호 뒤에는 마침표(`2.1.`, `2.2.`, `5.1.`, `5.2.`, `5.3.`, `6.1.`)를 찍는다. 참고문헌은 하위 절이 아닌 최상위 H1 절(`7. 참고문헌 (References)`)로 둔다.
-   - 모든 요약·발췌 표(표 1~표 8)의 제목(캡션)에는 요약·발췌 범위와 **전체 원본 파일 경로(`results/sumatriptan/...`)**를 함께 명시한다.
-4. **학술지 서식 통일 (`datamining-final-project` DOCX 규격)**:
-   - 본문 `Normal` 스타일 및 모든 산문 run은 **11.0pt**(`Calibri` + `Malgun Gothic`), 페이지 여백 `0.65"`, 줄간격 `1.12`, 세로선 없는 3선(booktabs) 표(`<= 6열`, `#E8EAED` 헤더, `#FFFFFF` 본문, 첫 열 굵게, `w:tblHeader`, `w:cantSplit`)로 컴파일한다.
-
-
-# 절별 보고서 작성 청사진 (Section-by-Section Blueprint — Solar Pro 4 재현 지침)
-
-Solar Pro 4는 `results/sumatriptan/`의 원본 데이터 및 `attempt_log.md`, 그리고 `report/figures/`의 그림 7종만 근거로 아래 순서대로 작성한다(목차 생략, 참고문헌 포함 20쪽 이하).
-
-1. **제목 · 부제 · 도입 요약(2문단)**: 중앙 정렬 명사구 제목(`15.5pt`)과 이탤릭 부제(`*...*`) 아래 별도 소제목 없이 2문단으로 연구 범위, 8종 스크리닝 선정 기준, AiZynthFinder 2단계 경로(`0.9940`), ASKCOS·Parrot 조건, Yield-BERT·DRFP 미평가 판정 및 실험 검증 전 가설 한계를 요약한다.
-2. **1. 후보 약물 스크리닝 및 대상 물질 선정**: `raw/candidate_screening.json` 근거 도입 → **표 1**(8종 Tier A–C 요약, 6열) → 탈락·보류 사유 및 수마트립탄(`input.json`) 선정 근거 해석.
+1. **제목 · 부제 · 도입 요약(2문단)**: 중앙 정렬 명사구 제목(`15.5pt`)과 이탤릭 부제(`10.5pt`) 아래 별도 소제목 없이 2문단으로 대상 물질·8종 표본 스크리닝·2단계 경로(`0.9940`)·교차 조건·수율 `미평가` 및 실험 검증 전 가설 경계를 요약한다.
+2. **1. 후보 약물 스크리닝 및 대상 물질 선정**: 표본 8종 구성 도입 → **표 1**(순서 `1`~`8`) → 탈락·보류 사유 및 수마트립탄 선정 근거(`(Muddasani et al., 2006; Inman & Moody, 2013)`).
 3. **2. 역합성 경로 탐색 및 구조 편집 모델 비교**:
-   - **2.1. AiZynthFinder 채택 경로와 단계별 전자 이동 메커니즘**: MCTS 첫 등장 정의 → **표 2**(`raw/route_reactions.json`, 화살표 대신 자연어/콜론 표기) → 비수율 점수 해석 → **그림 1**(`fig1_sumatriptan_route.png`) → 전자 이동 도입 → **그림 2**(`fig1b_sumatriptan_mechanism.png`) → `[3,3]`-자리옮김 정의 및 실제 산업 특허 공정(아세탈 전구체·에틸 폴리인산)과의 차이 해석.
-   - **2.2. SynthEx 실행 평가: LLM 자동 추론 한계와 구조 편집 검증**: `raw/synthex_full_8att_manifest.json`·`strategies.json`(Solar 42회 자동 호출 1단계 `map 13–14` 통과 후 2단계 동일 원자쌍 재호출 실패·벤즈이미다졸 오인·방향족 결합 제약)과 `raw/synthex_agent_route.json`·`rendered.yaml`(고리 외 측쇄 2단계 `valid routejson-1.0` 렌더링 검증, `solved: false`)을 코드 패치 이력 없이 깔끔히 대조한다.
-4. **3. 반응 조건 추론 및 모델 간 교차 비교**: 점수 비비교 원칙 도입 → **표 3**(`raw/askcos_raw.json`, `raw/parrot_raw.csv` 상위 3개 발췌, 6열) → 1단계 에탄올·염산 해석 → **그림 3**(`fig2_conditions_structures.png`) → 2단계 브뢴스테드/루이스 산 조건과 ASKCOS 1위 산 누락·Parrot 온도 미출력의 상호 보완성 해석.
-5. **4. 수율 예측 및 적용 범위(Applicability Domain) 판정**: 적용 범위 첫 등장 정의 → **표 4**(`raw/yieldbert_route_results.json`, `raw/drfp_route_results.json`, 6열) → Buchwald–Hartwig 학습 영역 밖 외삽 진단값(`34.91%`, `28.67%`) 분리 및 미평가 확정 근거.
+   - **2.1. AiZynthFinder 채택 경로와 단계별 전자 이동 메커니즘**: MCTS 정의 도입 → **그림 1**(`fig0`, 해결 경로 후보 비교) → `Route #2` 채택 근거 → **표 2**(2단계 정방향 요약) → `Unrecognized` 라벨 검증 및 비수율 점수 해석 → **그림 2**(`fig1`, 전체 경로도 및 전자 이동 화살표) → 확대 메커니즘 도입(120° 결합각·물결선 절단부) → **그림 3**(`fig1b`) → 3개 분리 문단(1단계 친핵 첨가·탈수 / 2단계 엔히드라진 `[3,3]`-시그마트로피 고리화 / 실제 산업 특허 아세탈·에틸 폴리인산 공정과의 차이).
+   - **2.2. SynthEx 실행 평가: LLM 자동 추론 한계와 별도 측쇄 경로 검증**: 평가 방식 분리 도입 → 문단 2(Solar Pro 4 42회 자동 추론: 인돌 3번 탄소 `C13`–에틸아민 첫 메틸렌 탄소 `C14` 절단 성공 후 2단계 동일 `[13, 14]` 재호출 오류, 벤즈이미다졸 오인, 방향족 결합 절단 차단 한계) → 문단 3(위 Fischer 경로와 별개로 인돌 고리를 유지한 채 측쇄 결합 2곳만 끊는 2단계 `RouteJSON` — `S1`: `C15–N16` + `*Br`, `S2`: `S3–N2` + `*Cl` — `valid routejson-1.0` 검증 및 `solved: false` 구분).
+4. **3. 반응 조건 추론 및 모델 간 교차 비교**: 확률 곱(ASKCOS)·빔 서치(Parrot) 정의 및 3대 화학적 판정 기준 도입 → **표 3**(상위 3개 후보 비교) → 1단계 에탄올·염산 일치 해석 → **그림 4**(`fig2`, 조건 성분 2D 구조) → 2단계 엔히드라진 호변이성질화 구동용 산 촉매 필수성 및 ASKCOS 1·2위 산 누락 지적 → 두 모델 상호 보완 결합 최종 조건 결론 문단(`1단계 에탄올+염산 15.70–16.49 °C`, `2단계 포름산·아세트산 또는 염화아연 56.03 °C`).
+5. **4. 수율 예측 및 적용 범위(Applicability Domain) 판정**: 적용 범위 정의 도입 → **표 4**(Yield-BERT·DRFP 결과) → Buchwald–Hartwig 학습 영역 밖 외삽 진단값(`34.91%`, `28.67%`) 격리 및 `미평가` 확정 → 실제 수율 확보를 위한 2가지 대안 문단(공정 문헌 단리 수율 분리 참조 + 소규모 실험 합성 및 HPLC/단리 수율 실측).
 6. **5. 물리화학적 및 3차원 구조 보조 분석**:
-   - **5.1. MOPAC PM7 반경험적 양자 계산과 경계 분자 오비탈**: 생성열·HOMO/LUMO 정의 → **표 5**(`raw/mopac_summary.json`, 6열) → 도입 문장 → **그림 4**(`fig3_mopac_energy_profile.png`) → HOMO 비교 및 단분자 생성열과 균형 반응열 구분 설명 → **그림 5**(`fig5_sumatriptan_homo_lumo.png`) → 인돌·3차 아민 오비탈 분포 및 위상 부호 해석.
-   - **5.2. 순물질 상전이 물성과 예측 반응 온도 대조**: 1 atm 물성 도입 → **표 6**(`raw/bp_mp_state_analysis.json`, 4열) → 도입 문장 → **그림 6**(`fig4_bp_mp_phase_chart.png`) → 무수 염화수소 기체상(용액 투입 필수) 및 아세트산 응고점(16.6 °C) 실험 주의사항 해석.
-   - **5.3. 3차원 CPK 공간 채움 모형 기반 입체 구조 점검**: CPK 모형 정의 → **그림 7**(`fig6_3d_cpk_accessibility.png`) → 최저에너지 단일 형태 기준 말단 반응 중심 개방성과 용액 내 회전 이성질체 한계 서술.
-7. **6. 시행착오 기록 및 종합 한계 평가**: **표 7**(`results/sumatriptan/attempt_log.md` 5건 요약, 5열) + **표 8**(`raw/model_versions.json` 6종 모델·커밋·한계 종합, 4열) + **6.1. 연구 의의 및 과학적 한계**(다중 모델 교차 검증의 효용 / 전구체 안정성 및 실제 공정 간극 / 정량 수율 및 기체상 계산 경계 3개 불릿 카드).
-8. **7. 참고문헌 (References)**: 본문 인용 11편 전체 수록(미인용 도움말 URL 배제).
+   - **5.1. MOPAC PM7 반경험적 양자 계산과 경계 분자 오비탈**: `(Stewart, 2013)` 및 생성열·HOMO/LUMO 정의 → **표 5**(`.arc` 검증 쌍극자 `2.90, 4.41, 7.34 D` 포함) → 도입 → **그림 5**(`fig3`) → 히드라진 HOMO 우위(`0.383 eV`) 및 단분자 생성열≠반응열 경계 → **그림 6**(`fig5`, 2×2 반응물·생성물 3D 오비탈) → 1단계 히드라진 `-NH-NH₂` HOMO와 알데히드 `C=O` π* LUMO의 위치선택적 정합성 및 수마트립탄 HOMO/LUMO·위상 부호 해석.
+   - **5.2. 순물질 상전이 물성과 예측 반응 온도 대조**: NCBI PubChem(CAS/CID) 및 CRC 핸드북(`Rumble, 2023`, `1 atm` 실측 기준 편람) 설명 → **표 6** → 도입 → **그림 7**(`fig4`) → 기체 염화수소(`-85.05 °C`) 에탄올성/수용액 정량 적가 및 빙초산 응고(`16.6 °C`) 대비 포름산(`8.4 °C`) 또는 아세토니트릴+`ZnCl₂`(`56.03 °C`) 우선 실험 조건 확정 결론.
+   - **5.3. 3차원 CPK 공간 채움 모형 기반 입체 구조 점검**: CPK 정의 → **그림 8**(`fig6`) → 말단 `-CH=O` 및 `-NH₂` 개방성 확인과 용액 내 회전 이성질체 한계.
+7. **6. 시행착오 기록 및 종합 한계 평가**: 2문장 도입 → **표 7**(`attempt_log.md` 5건) → **표 8**(6종 모델 종합) → **6.1. 연구 의의 및 과학적 한계**(3개 볼드 리드 카드: `다중 모델 교차 검증의 효용`, `전구체 안정성 및 실제 공정과의 간극`, `정량 수율 예측 및 기체상 계산의 경계`).
+8. **7. 참고문헌 (References)**: `external_literature_evidence.csv` 기반 번호 매김 참고문헌 `1.`~`11.` (`8.4pt`, 내어쓰기 `0.20"`).
 
+---
 
-# 필수 다중 라운드 자동 검증·수정 루프 (Mandatory Review-Fix-Reverify Loop)
+# 7. 출력, 필수 다중 라운드 검증-수정-재검증 루프 및 완료 체크리스트
 
-1차 초안 생성 직후 작업을 종료하지 말고, 반드시 아래 2단계를 실행해 **18/18 전 항목 PASS**를 확인한다. 하나라도 실패(`FAIL`)하면 원인이 된 문장·표·스크립트를 고치고 다시 컴파일해 **18/18 PASS**가 나올 때까지 반복한다.
+## 7.1. 핵심 실행 및 Omx 비교 프로토콜
+
+1. Omx 평가 실행 전에는 기존 제출 보고서(`report/report.md`, `report/report.docx`)를 출력 경로 밖의 읽기 전용 복사본으로 보존하고, **절대 기존 `report/report.md`를 그대로 둔 채 `md_to_docx_shared.py`만 단순 재실행하지 않는다**. 이 스킬의 YAML 설정(`solar-pro4`, `reasoning_effort: medium`, `context_window: max`)을 확인해 적용한다.
+2. `python skill/synthesis-report/scripts/build_analysis.py`로 파생 표와 수치를 검증한 뒤, 선택된 Solar Pro 4 모델이 보존된 근거 데이터로부터 **새 보고서 산문(`report/report.md`)을 직접 집필**한다(초안 작성 전 기존 `report/report.md` 문장을 베끼지 않는다). 이어서 `md_to_docx_shared.py`를 실행해 `report/report.docx`를 생성하고 로컬 렌더러가 있으면 `report/report.pdf`를 추출한다.
+3. 채점 전 새로 작성된 보고서를 보존된 제출 보고서와 비교해 간결한 차이 요약(절 순서 및 포함 범위, 후보 선정 및 경로·조건·수율 결론, 핵심 수치 및 근거, 표·그림 구성, 한계 서술, 대략적 분량)을 작성한다. 실질적 항목을 **유지(retained) / 변경(changed) / 생략(omitted) / 추가(added)**로 분류하며 문장 단위 표면 유사도로 채점하지 않는다.
+
+## 7.2. 필수 3라운드 검증-수정-재검증 게이트 루프 (1차 초안에서 절대 종료 금지)
+
+**절대 규칙 — 1차 초안 직후 작업을 종료하지 않는다.** `report/report.docx` 생성 후 반드시 아래 3라운드를 순서대로 모두 통과해야 한다. 어느 라운드에서든 결함이 1건이라도 발견되면 원인이 된 스크립트나 `report/report.md`를 수정하고 `report/report.docx`(및 `report/report.pdf`)를 재생성한 뒤 **반드시 라운드 1부터 다시 시작**한다.
 
 ```bash
+python skill/synthesis-report/scripts/build_analysis.py
 python skill/synthesis-report/scripts/md_to_docx_shared.py report/report.md report/report.docx
 python skill/synthesis-report/scripts/audit_report_quality.py
 ```
+
+1. **라운드 1 — 20개 자동 하드 게이트 (`python skill/synthesis-report/scripts/audit_report_quality.py`)**:
+   - 내부적으로 `verify_evidence.py`(6종 모델·MOPAC `.arc` 쌍극자·PubChem CID·인용 의미론 대조), `check_numbers.py`(`report.docx` 내 모든 수치 미일치 `0개`), 그리고 18개 구조·타이포그래피·굵게 규율·표 `w:cantSplit`·캡션·금지어·쪽수 게이트를 일괄 실행한다.
+   - **종료 조건**: 반드시 `SUMMARY: 20/20 PASSED, 0 FAILED`(종료 코드 `0`)가 출력되어야 한다.
+2. **라운드 2 — 토큰 효율적 경량 레이아웃 및 쪽수 확인 (Token-Efficient Layout Check)**:
+   - `audit_report_quality.py`의 Gate 20은 `report.pdf`가 없거나 `report.docx`보다 오래되었을 때 `win32com.client.DispatchEx("Word.Application")`로 `report/report.pdf`를 자동 추출해 정확한 렌더링 쪽수를 계산한다(임시 Office 탐색 스크립트를 따로 짜거나 모든 페이지를 이미지로 덤프해 토큰을 낭비하지 않는다).
+   - Gate 20에서 출력된 렌더링 쪽수가 **`<= 20쪽`**(목표 10~14쪽)인지 확인하고, 그림이나 표를 새로 수정했을 때만 해당 PNG 이미지를 선택적으로 육안 검수해 글자 겹침·잘림이 없는지 확인한다.
+3. **라운드 3 — 비판적 과학·편집 자체 심사 ("12항목 적대적 심사자 패스")**:
+   - 완성된 보고서를 제목부터 `7. 참고문헌`까지 엄격한 심사자 시각으로 통독하며 아래 **12개 항목**을 전수 점검한다.
+     1. **도입 요약 명확성**: 2문단 안에 대상 물질, 8종 스크리닝 기준, 2단계 경로(`0.9940`), 교차 조건, 수율 `미평가` 이유, 가설 한계가 방어적 군더더기 없이 요약되었는가.
+     2. **`짧은 도입 -> 그림/표 -> 해석` 리듬**: 모든 표(표 1~8)와 그림(그림 1~8) 앞뒤에 도입과 해석이 있고 연결 산문 없이 연속 배치된 그림이 0건인가.
+     3. **경로 후보 비교 및 확대 메커니즘 완결성**: `그림 1`로 AiZynthFinder 다중 경로 중 `Route #2` 채택 이유를 보이고, `그림 2`(전체 경로 화살표)와 `그림 3`(120° 결합각·물결선 절단부 확대 메커니즘) 뒤에 1단계·2단계·특허 공정 비교가 3개 문단으로 깔끔히 분리되었는가.
+     4. **SynthEx 두 평가의 명확한 구분**: Solar Pro 4 42회 자동 추론 실패(`C13`–`C14` 절단 후 2단계 `[13, 14]` 재호출·벤즈이미다졸 오인·방향족 결합 차단)와 별도 구성한 측쇄 2단계(`C15–N16`, `S3–N2`) `RouteJSON` 렌더링 검증(`solved: false`)이 혼동 없이 구분되었는가.
+     5. **조건 모델 점수 비비교 및 결합 결론**: ASKCOS 확률 곱과 Parrot 빔 서치 점수의 비비교 이유·3대 판정 기준·엔히드라진 호변이성질화가 설명되고, 3절 끝에 두 모델을 결합한 단계별 우선 실험 조건이 명시되었는가.
+     6. **수율 적용 범위 정직성 및 실험 대안**: `34.91%`, `28.67%`가 외삽 진단값으로 격리되어 최종 수율이 `미평가`로 보고되고, 문헌 단리 수율 참조 및 소규모 실험 HPLC/단리 수율 실측 대안이 제시되었는가.
+     7. **MOPAC 2×2 오비탈 및 `.arc` 쌍극자 정합성**: 표 5 쌍극자(`2.90, 4.41, 7.34 D`)가 `.arc` 원본과 일치하고, `그림 6`이 반응물(히드라진 HOMO·알데히드 LUMO)과 수마트립탄(HOMO·LUMO) 4패널을 모두 보여 주며 위치선택성과 위상 부호를 정확히 설명하는가.
+     8. **PubChem/CRC 출처 및 5.2절 실험 결론**: PubChem(CAS/CID)과 CRC 핸드북(`1 atm` 실측 편람)의 성격이 설명되고, 기체 염화수소 용액 적가 및 포름산/염화아연 조건 선택으로 구체적 실험 결론이 맺어졌는가.
+     9. **본문 자기완결성 및 시행착오 격리**: 1~5절에 코드 패치·초안 수정 흔적이 전혀 없고 5건의 시행착오가 오직 6절 표 7에만 정리되었는가.
+     10. **표 제목·명명·소제목 문법**: 표 1~8 제목에 파일 경로 꼬리표나 `Tier` 라벨이 없고, 모든 H1/H2가 간결한 명사구(`N.M.` 마침표 포함)이며, 핵심 전문 용어가 첫 등장 시 정의되었는가.
+     11. **Humanizer 및 굵게 규율**: 일반 본문 문단과 그림 캡션에 굵게(`bold`)가 전혀 없고, `->`/`→` 화살표·`$` LaTeX·`[1]` 대괄호 인용 태그가 0건인가.
+     12. **참고문헌 1:1 정합성**: 최상위 `7. 참고문헌 (References)`의 `1.`~`11.` 항목이 `external_literature_evidence.csv`와 일치하고 미인용 도움말 URL이 없는가. (수정 사항 발생 시 반드시 `audit_report_quality.py`를 재실행해 **20/20 PASS** 재확인.)
+
+## 7.3. 최종 답변 완료 체크리스트 (Final Response Completion Checklist)
+
+최종 답변에는 다음 4가지를 간결히 보고한다:
+- (a) `audit_report_quality.py` **`20/20 PASS`** (`verify_evidence.py` 통과 + `check_numbers.py` 미일치 수치 `0개`),
+- (b) 렌더링된 `report/report.pdf`의 정확한 쪽수(`<= 20쪽`) 및 본문 `11.0pt` 적용 확인,
+- (c) 수행한 검증-수정 라운드 횟수와 각 라운드에서 교정한 사항,
+- (d) 교수님 필수 요구 항목 3가지(물질 선택 이유: `1절`, 경로·조건·수율 결과: `2~4절`, 모델 성능과 한계: `2.2절·4절·6절`) 및 보조 분석 3종(MOPAC PM7: `5.1절`, 순물질 BP/MP 상전이: `5.2절`, 3D CPK 입체 점검: `5.3절`)의 절별 매핑 요약.
+*(최종 `Solar Pro 4` 재현 실행 전 경량 모델 세션에서 이 `SKILL.md`를 사전 스트레스 테스트하여 3라운드가 한 번에 통과하는지 점검하는 것을 권장한다.)*
+
+---
+
+# 8. 복구, 수리 및 재검증 (Persist Until a Usable Deliverable Exists)
+
+## 8.1. 기본 수리 루프 및 체크포인트 보존 원칙
+
+- **오류를 적극적으로 해결하고 계속 진행한다.** 패키지 누락, 파싱 오류, 스크립트 실패, 수치 불일치, 레이아웃 결함은 작업을 멈출 이유가 아니라 즉시 수리해야 할 대상이다. 일상적이고 되돌릴 수 있는 수정은 매번 사용자 승인을 기다리지 않고 바로 수행한다.
+- 생성 파일을 변경하기 전 마지막으로 검증을 통과한 산출물을 출력 경로 밖 임시 디렉터리에 보존한다. 이전 보고서는 복구 참고점이 될 수 있으나 새 재현 결과물로 둔갑시켜 제출해서는 안 된다.
+- 오류 발생 시 정확한 오류 메시지와 입력 파일을 확인해 가장 앞선 원인 단계를 찾아 코드·설정·해석을 고치고, 의존하는 모든 표·그림·DOCX·PDF를 재생성한 뒤 실패했던 검사와 연관 검사를 다시 실행한다. 동일한 오류가 반복되면 동일한 명령을 무의미하게 재실행하지 말고 진단이나 접근 방법을 바꾼다.
+- 실질적 실행 장애와 복구 시도 및 실제 결과는 표 7의 과거 구축 이력(`attempt_log.md`)과 섞지 말고 별도 실행 로그(`results/sumatriptan/reproduction_log.md`)에 분리 기록한다.
+
+## 8.2. 오류 유형별 복구 경로 (Failure-Specific Recovery Routes)
+
+| 발생 오류 유형 | 필수 복구 절차 | 재검증 기준 |
+|---|---|---|
+| 스크립트·임포트·경로·인코딩 오류 | 저장소 루트와 Python 인터프리터 확인; `utf-8-sig` / `newline="\n"` 인코딩, 헤더, 필수 JSON/CSV 존재 확인 후 원인 단계 수리(읽기 실패를 빈 값이나 `0`으로 대체 금지). | `build_analysis.py` 재실행 후 표 행·열 스키마와 수치 대조. |
+| DOCX/PDF 표 추출 손실 | 아래 8.3절을 따른다. 대체 파서나 렌더링 페이지 확인으로 표 구조를 복원하고 구조화된 원본(`raw/`, `tables/`)과 대조한다. | 열 헤더, 행·열 수, 병합 셀, 단위, 부호(`+`/`-`), 소수점 확인. |
+| 수치·순위·근거 불일치 | 불일치 수치를 해당 화합물·단계·원본 JSON/ARC 필드로 역추적해 `build_analysis.py`에서 재계산하고 가장 앞선 잘못된 계산이나 문구를 고친다(검증된 원본 근거가 바뀌면 결론을 근거에 맞게 수정). | `verify_evidence.py` 및 `check_numbers.py` 동시 통과(`0 unmatched`). |
+| 외부 서비스·Docker·원격 API 미가동 | 보존된 `results/sumatriptan/raw/*` 스냅샷을 최우선 근거로 사용한다. 새 물질 실행 중 로컬 Docker(`context_recommender` 등)나 키가 필요한 모델이 멈추면 서비스 상태를 점검·재시작하되 접근 제어를 우회하지 않는다. | 실제 추론 응답(`real_inference`)과 미실행/실패 상태를 명확히 구분 기록. |
+| 쪽수 20쪽 초과, 표 잘림, 라벨 겹침 | 제출본은 중복 서술을 줄이고 그림 종횡비·여백을 조정해 20쪽 상한을 맞춘다. 평가 재현본은 제출본의 분석 흐름·결론·근거 깊이와 대략적 분량을 회복하되 필수 근거를 임의 삭제하지 않는다. | DOCX·PDF 재생성 후 실제 쪽수 확인 및 수정된 그림/페이지 육안 검수. |
+| PDF 변환기 미작동 | Word COM(`DispatchEx`) 또는 LibreOffice(`soffice --headless --convert-to pdf`) 순으로 시도한다. DOCX 단독 제출도 허용되므로 PDF 변환기가 끝내 없으면 Word 호환 뷰어로 문서를 완결·점검한다. | 단어 수로 쪽수를 추정하지 않고 실제 렌더러에서 레이아웃 확인. |
+| 지정 생성 모델(`Solar Pro 4`) 호출 장애 | 모델 식별자, 공급자 연결, 추론·컨텍스트 설정을 점검해 재시도한다. 보조 도구는 입력 준비·진단에만 쓰고 최종 보고서 산문 작성 주체는 Solar Pro 4로 유지한다. | 실제 적용된 모델·런타임 설정 기록(비-Solar 초안을 Solar 재현으로 허위 표기 금지). |
+
+## 8.3. 표 판독 원칙: 구조화 데이터 우선, 복구 옵션으로서의 Unstructured
+
+1. 계산과 보고서 표 작성에는 항상 `results/sumatriptan/raw/*`와 `results/sumatriptan/tables/*.csv`의 권위 있는 구조화 데이터를 우선 사용한다. 구조화 원본이 존재할 때 렌더링된 문서 표에서 숫자를 역추출하지 않는다.
+2. 문서 자체를 읽어야 할 때는 `python-docx`로 DOCX 표(병합 셀 및 여러 `run`에 나뉜 텍스트 포함)를 검사하고, PDF는 레이아웃 보존 추출 후 렌더링 페이지와 대조한다. 단순 텍스트 추출만으로는 표 행·열 관계가 보존되지 않는다.
+3. 기본 추출이 행·열·셀 관계를 잃어버릴 경우 복구 옵션으로 **Unstructured**(예: 로컬 `partition_docx` 또는 `partition_pdf` 인터페이스 및 설치 버전이 지원하는 표 추론/OCR 옵션)를 사용한다. 추출된 표 구조/HTML을 페이지 이미지 및 원본 데이터와 대조하며, OCR·추론 셀은 검증이 필요한 후보로 취급한다.
+4. 선택적 파싱/OCR 의존성은 일반 JSON/CSV 기반 보고서 빌드에는 필요하지 않으므로 복구가 필요할 때만 격리 환경에 설치해 쓰고, 복원·검증된 표는 출처 문서·쪽수와 함께 구조화 사본으로 저장해 같은 복구를 반복하지 않는다.
+5. 교수님 안내 참고 자료: https://youtu.be/fsdW-W2uPB8?si=czr2LIx7062NsKoc (수업 안내에서 개인당 약 10,000쪽 무료 한도가 언급되었으나 현재 약관·제공 여부는 사용 전 직접 확인한다; 로컬 파싱은 호스팅 계정이 필요 없으며 호스팅 경로 사용 시 민감 자료 전송과 저장소 내 API 키 저장을 절대 금지한다).
+
+## 8.4. 완료 판정 및 최후 수단 처리
+
+- 최종 목표는 단순 명령 실행 성공이 아니라 **제출 및 재현 평가에 즉시 사용할 수 있는 완결된 한국어 학술 보고서와 검증된 근거 파일**이다. 완료 전 반드시 `build_analysis.py`, `verify_evidence.py`, `check_numbers.py`, 20개 자동 품질 게이트, 렌더링 쪽수·레이아웃 검수를 모두 통과해야 한다.
+- 검사를 비활성화하거나 임계값을 느슨하게 바꾸거나 근거 없이 숫자를 고치거나 필수 절을 삭제해 거짓 통과(false pass)를 만들지 않는다. 과학적 적용 범위 한계(예: Buchwald–Hartwig 학습 모델의 비적용 판정)는 정당한 과학적 결론이지만, 깨진 스크립트나 읽히지 않은 표는 반드시 수리해야 할 기술적 문제다.
+- 모든 복구 경로를 시도·기록한 뒤에도 외부 의존성이나 사용자 조치가 꼭 필요한 경우에만 미해결 상태를 최후 수단으로 보고하며, 그때도 마지막으로 검증된 최선의 보고서와 생성 스크립트를 보존하고 남은 요구사항과 영향을 정확히 명시한다.
+
+---
+
+# 근거 의미론 및 가독성 감사 핵심 요약 (Evidence Semantics & Readability Audit)
+
+- 8종 후보 스크리닝(`candidate_screening.json`)은 약효군과 작용기가 다른 표본 집합에 대한 비교 결과이므로 전체 승인 약물 전수 조사로 과장하지 않고, 수마트립탄 선정 근거(ZINC 미등록, 2단계 해결, 입체중심 0개, 문헌 공정 대조 명확)를 스크리닝 증거 그대로 서술한다.
+- AiZynthFinder의 `Unrecognized` 템플릿 분류는 반응이 불가능하다는 뜻이 아니라 내부 분류 사전 미매칭을 뜻하므로 원자 매핑과 결합 변화(`step_notes.md`)로 히드라존 축합 및 Fischer 인돌 고리화임을 확정해 기술한다.
+- SynthEx의 무제약 42회 자동 추론 실패(`map [13, 14]` 중복 호출 및 방향족 고리 절단 차단)와 수동 구성한 별도 2단계 측쇄 `RouteJSON`(`C15–N16`, `S3–N2`) 렌더링 검증을 서로 다른 실험으로 명확히 분리한다.
+- ASKCOS 1단계 3위(`에탄올 + 염산, 15.70 °C, 0.0235`)와 Parrot 1단계 1위(`에탄올 / 염산, -0.8354`)의 수렴을 정확히 반영하고, ASKCOS 2단계 1위(`아세토니트릴 단독, 41.67 °C`)의 산 촉매 누락을 Parrot의 포름산·아세트산 및 ASKCOS 3위 염화아연(`56.03 °C`)으로 교차 보완한다.
+- MOPAC PM7 표 5의 쌍극자 모멘트는 반드시 `.arc` 원본에서 추출한 `2.90 D`, `4.41 D`, `7.34 D`를 사용하며, 단분자 기체상 생성열과 균형 반응 엔탈피를 혼동하지 않는다.

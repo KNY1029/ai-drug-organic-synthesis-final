@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+"""
+Semantic & Evidence Consistency Verifier for Sumatriptan Synthesis Report
+(modeled after datamining-final-project/experiment/verify_evidence.py).
+
+Verifies that report/report.docx (and report/report.md) accurately binds every
+model score, converted Celsius temperature, applicability-domain judgment,
+MOPAC PM7 quantum metric, BP/MP physical constant, and external citation to
+the archived files in results/sumatriptan/.
+"""
+import csv
+import json
+import sys
+from pathlib import Path
+from docx import Document
+
+ROOT = Path(__file__).resolve().parents[3]
+RES = ROOT / "results" / "sumatriptan"
+RAW = RES / "raw"
+REPORT_DOCX = ROOT / "report" / "report.docx"
+
+
+def read_json(p: Path):
+    return json.loads(p.read_text(encoding="utf-8"))
+
+
+def main() -> int:
+    errors = []
+    if not REPORT_DOCX.exists():
+        print("[verify_evidence] FAIL: report/report.docx not found")
+        return 1
+
+    doc = Document(str(REPORT_DOCX))
+    prose = "\n".join(p.text for p in doc.paragraphs if p.text.strip())
+    tables_txt = "\n".join(c.text for t in doc.tables for r in t.rows for c in r.cells)
+    full_txt = prose + "\n" + tables_txt
+
+    inp = read_json(RES / "input.json")
+    if inp["smiles"] not in full_txt:
+        errors.append(f"Target SMILES {inp['smiles']} missing from report")
+    if "103628-46-2" not in full_txt or "295.41" not in full_txt:
+        errors.append("Sumatriptan CAS 103628-46-2 or MW 295.41 missing")
+
+    # 1. AiZynthFinder semantic checks
+    for tok in ("0.9940", "0.9232", "0.0142"):
+        if tok not in full_txt:
+            errors.append(f"AiZynthFinder metric {tok} missing")
+
+    # 2. SynthEx semantic checks (both unconstrained 42-call failure & 2-step exocyclic RouteJSON)
+    for tok in ("42", "13", "14", "C15–N16", "S3–N2", "routejson-1.0"):
+        if tok not in full_txt:
+            errors.append(f"SynthEx evidence token '{tok}' missing")
+
+    # 3. ASKCOS converted temperatures (K - 273.15) & scores
+    ask = read_json(RAW / "askcos_raw.json")
+    for sk in ("step_1", "step_2"):
+        for cand in ask[sk]["response"][:3]:
+            tc = f"{cand['temperature'] - 273.15:.2f}"
+            sc = f"{cand['score']:.4f}"
+            if tc not in tables_txt:
+                errors.append(f"ASKCOS {sk} converted temperature {tc} °C missing from Table 3")
+            if sc not in tables_txt:
+                errors.append(f"ASKCOS {sk} score {sc} missing from Table 3")
+
+    # 4. Parrot top-3 scores
+    for p_sc in ("-0.8354", "-1.8322", "-3.1367", "-1.2470", "-3.1380", "-3.8402"):
+        if p_sc not in tables_txt:
+            errors.append(f"Parrot top-3 score {p_sc} missing from Table 3")
+
+    # 5. Yield-BERT & DRFP applicability-domain discipline
+    for y_tok in ("+0.080859", "-0.148704", "34.91", "28.67", "35 / 2048", "69 / 2048", "미평가"):
+        if y_tok not in tables_txt:
+            errors.append(f"Yield/AD token '{y_tok}' missing from Table 4")
+
+    # 6. MOPAC PM7 heats of formation, HOMO/LUMO, and .arc dipoles (ensure no stale hallucinated dipoles)
+    mop = read_json(RAW / "mopac_summary.json")
+    for key in ("reactant1_aldehyde", "reactant2_hydrazine", "sumatriptan"):
+        m = mop[key]
+        for expected in (
+            f"{m['heat_of_formation_kcal_mol']:.2f}",
+            f"{m['homo_eV']:.3f}",
+            f"{m['homo_lumo_gap_eV']:.3f}",
+            f"{m['dipole_debye']:.2f}",
+        ):
+            if expected not in tables_txt:
+                errors.append(f"MOPAC {key} value {expected} missing from Table 5")
+    for stale_dip in ("2.66", "4.86", "4.94"):
+        if stale_dip in tables_txt:
+            errors.append(f"Stale unverified dipole {stale_dip} still present in Table 5")
+
+    # 7. BP/MP physical constants & PubChem CIDs
+    for cid in ("CID 702", "CID 313", "CID 6342", "CID 284", "CID 176", "CID 5358"):
+        if cid not in tables_txt:
+            errors.append(f"PubChem identifier '{cid}' missing from Table 6")
+
+    # 8. Consolidated external_literature_evidence.csv alignment
+    ext_csv = RES / "external_literature_evidence.csv"
+    if not ext_csv.exists():
+        errors.append("results/sumatriptan/external_literature_evidence.csv missing")
+    else:
+        rows = list(csv.DictReader(ext_csv.open(encoding="utf-8-sig", newline="")))
+        if len(rows) != 11:
+            errors.append(f"Expected 11 verified references in external_literature_evidence.csv, found {len(rows)}")
+        for cite in ("Muddasani et al., 2006", "Inman & Moody, 2013", "Stewart, 2013", "Rumble, 2023"):
+            if cite not in prose:
+                errors.append(f"In-text author-year citation '({cite})' missing from prose")
+
+    if errors:
+        print(f"[verify_evidence] FAIL ({len(errors)} issues):")
+        for e in errors:
+            print("  -", e)
+        return 1
+
+    print("[verify_evidence] PASS: All 6 models, MOPAC .arc metrics, BP/MP CIDs, and 11 references verified.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,9 @@
+﻿order,name,mw_da,stereocenters,in_zinc_stock,is_solved,solved_routes
+1,Sumatriptan,,0,False,True,7
+2,Modafinil,,1,False,True,2
+3,Donepezil,,1,False,True,24
+4,Flurbiprofen,,1,False,True,2
+5,Sildenafil,,0,False,True,2
+6,Celecoxib,,0,False,True,27
+7,Lidocaine,,0,True,True,38
+8,Ibuprofen,,1,False,False,0

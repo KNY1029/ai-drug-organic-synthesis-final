@@ -1,0 +1,51 @@
+[
+  {
+    "route_num": 1,
+    "steps": 3,
+    "score": 0.994,
+    "leaves": [
+      "CNC=O",
+      "O=CCCCCl",
+      "CNS(=O)(=O)Cc1ccc(NN)cc1"
+    ]
+  },
+  {
+    "route_num": 2,
+    "steps": 2,
+    "score": 0.994,
+    "leaves": [
+      "CN(C)CCCC=O",
+      "CNS(=O)(=O)Cc1ccc(NN)cc1"
+    ]
+  },
+  {
+    "route_num": 3,
+    "steps": 4,
+    "score": 0.9866,
+    "leaves": [
+      "CNC=O",
+      "O=CCCCCl",
+      "CNS(=O)(=O)Cc1ccc(NN)cc1"
+    ]
+  },
+  {
+    "route_num": 4,
+    "steps": 4,
+    "score": 0.9866,
+    "leaves": [
+      "CNC=O",
+      "O=CCCCBr",
+      "CNS(=O)(=O)Cc1ccc(NN)cc1"
+    ]
+  },
+  {
+    "route_num": 5,
+    "steps": 4,
+    "score": 0.9866,
+    "leaves": [
+      "CCOC(CCCN(C)C)OCC",
+      "O=NOCc1ccccc1",
+      "CNS(=O)(=O)Cc1cccc([N+](=O)[O-])c1"
+    ]
+  }
+]

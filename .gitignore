@@ -41,3 +41,8 @@ _pptx_read/
 Thumbs.db
 .vscode/
 .idea/
+~$*.docx
+~$*.xlsx
+~$*.pptx
+~WRL*.tmp
+*.tmp
