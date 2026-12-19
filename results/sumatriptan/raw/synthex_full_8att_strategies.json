@@ -1,0 +1,8 @@
+{
+  "origin": "generated",
+  "strategies": [
+    "Construct the 6-membered ring via a palladium-catalyzed Buchwald-Hartwig amination between a 2-substituted benzimidazole and a 3-(dimethylamino)propyl halide.",
+    "Form the scaffold by alkylating the benzimidazole nitrogen with a 3-(dimethylamino)propyl halide under basic conditions.",
+    "Synthesize the core by coupling a 2-(3-(dimethylamino)propyl)benzimidazole with a methylsulfonyl chloride using a base."
+  ]
+}

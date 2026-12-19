@@ -1,0 +1,157 @@
+{
+  "format_version": "run-manifest-1.0",
+  "run_id": "1e92f7413f3945cd",
+  "target": "CNS(=O)(=O)Cc1ccc2[nH]cc(CCN(C)C)c2c1",
+  "target_id": "sumatriptan-solar-unconstrained-8att",
+  "constraint": null,
+  "input_sha256": "22a020c574a66c7a0b4ccc6df11a2599dc97a0f9850e163a3f52f42486bff06b",
+  "config": {
+    "format_version": "synthex-config-1.0",
+    "profile": "manuscript",
+    "llm": {
+      "provider": "solar",
+      "model": "solar-pro4",
+      "use_vertex_ai": false,
+      "timeout_seconds": 180.0,
+      "max_attempts": 3,
+      "thinking_level": null
+    },
+    "agents": {
+      "strategy_count": 3,
+      "route_step_limit": 6,
+      "route_proposal_attempts": 8,
+      "edit_iteration_limit": 3,
+      "editor_turn_limit": 30,
+      "strategy_temperature": 0.1,
+      "route_temperature": 0.3,
+      "critic_temperature": 0.1,
+      "editor_temperature": 0.3,
+      "analyst_temperature": 0.3,
+      "strategy_thinking_level": null,
+      "route_thinking_level": null,
+      "critic_thinking_level": null,
+      "editor_thinking_level": null,
+      "analyst_thinking_level": null
+    },
+    "completion": {
+      "enabled": false,
+      "aizynthfinder_config": null,
+      "stocks": null,
+      "expansion_policies": null,
+      "filter_policies": null,
+      "budget": {
+        "max_transforms": 6,
+        "iteration_limit": 500,
+        "time_limit": 1200,
+        "return_first": true
+      }
+    },
+    "external_asset_manifest": null
+  },
+  "config_sha256": "664da0711fab7672ced1ed2917b4a49718b5ec9b0217c21955c891b1567947c7",
+  "code_revision": "e4ff392ef0e9bdd58799922444901d6e76e5e6fd+dirty",
+  "dependency_versions": {
+    "synthex": "0.1.0",
+    "aizynthfinder": "4.4.1",
+    "google-genai": "1.75.0",
+    "pydantic": "2.13.4",
+    "rdkit": "2023.9.6"
+  },
+  "dependency_lock_sha256": "73279d5062067ab4c36eeb665882128fac1351a0a43bba3b3accfc53c5d4fc3f",
+  "provider": "solar",
+  "model": "solar-pro4",
+  "prompt_versions": {
+    "strategy_generator": "strategy-generator-v1",
+    "route_builder": "route-builder-reactionjson-v2",
+    "critic": "critic-v2-atom-accounting",
+    "editor": "editor-v1",
+    "analyst": "analyst-v1"
+  },
+  "prompt_sha256": {
+    "strategy_generator": "7d1576d28634c7ec5f2b6fa8965d3b0dcbb2f981a25674a0437ce73cc10370ec",
+    "route_builder": "30964ffc3e4e4f8012dc6dff32f538ba243c1a4b011f991014fa3627b142e48f",
+    "critic": "7a22d3f990d6973926d4daf6f0bffed06197a1c5ac72025c9ebd728c83513f9d",
+    "editor": "071f9055b023b0f2443f59d36ada60819841e923f1102a7710675059ed28b023",
+    "analyst": "66287e23f36fa03d13839cbd0a81046fb820f6772321a0105b141e0e03ea6d5d"
+  },
+  "external_assets": {},
+  "stage_configs": {
+    "strategies": {
+      "format_version": "synthex-config-1.0",
+      "profile": "manuscript",
+      "llm": {
+        "provider": "solar",
+        "model": "solar-pro4",
+        "use_vertex_ai": false,
+        "timeout_seconds": 180.0,
+        "max_attempts": 3,
+        "thinking_level": null
+      },
+      "agents": {
+        "strategy_count": 3,
+        "route_step_limit": 6,
+        "route_proposal_attempts": 8,
+        "edit_iteration_limit": 3,
+        "editor_turn_limit": 30,
+        "strategy_temperature": 0.1,
+        "route_temperature": 0.3,
+        "critic_temperature": 0.1,
+        "editor_temperature": 0.3,
+        "analyst_temperature": 0.3,
+        "strategy_thinking_level": null,
+        "route_thinking_level": null,
+        "critic_thinking_level": null,
+        "editor_thinking_level": null,
+        "analyst_thinking_level": null
+      },
+      "completion": {
+        "enabled": false,
+        "aizynthfinder_config": null,
+        "stocks": null,
+        "expansion_policies": null,
+        "filter_policies": null,
+        "budget": {
+          "max_transforms": 6,
+          "iteration_limit": 500,
+          "time_limit": 1200,
+          "return_first": true
+        }
+      },
+      "external_asset_manifest": null
+    }
+  },
+  "stage_config_sha256": {
+    "strategies": "664da0711fab7672ced1ed2917b4a49718b5ec9b0217c21955c891b1567947c7"
+  },
+  "llm_usage": {
+    "calls": 42,
+    "input_tokens": 120387,
+    "cached_input_tokens": 0,
+    "output_tokens": 9509,
+    "thought_tokens": 0,
+    "total_tokens": 129896
+  },
+  "stage_durations_seconds": {
+    "strategies": 12.893474,
+    "routes": 98.918811
+  },
+  "status": "failed",
+  "current_stage": "routes",
+  "completed_stages": [
+    "strategies"
+  ],
+  "artifacts": {
+    "strategies": {
+      "path": "strategies.json",
+      "sha256": "f5a3d43397dc8c60e5ad7bc002568908bc5fcad559db6a2374cb5855a202622a",
+      "parent_sha256": null
+    }
+  },
+  "failure": {
+    "stage": "routes",
+    "category": "ValueError",
+    "message": "every item in stage 'routes' failed; first failure was ValueError: Route Builder exhausted 8 proposals for step 2: ValueError: step S2: op map ids [13, 14] not in any frontier mol (frontier size 2)"
+  },
+  "created_at": "2026-12-19T02:57:06.715391+00:00",
+  "updated_at": "2026-12-19T02:58:58.609203+00:00"
+}
