@@ -211,12 +211,24 @@ def main():
         found_banned.append("unrounded_scientific_float")
     # Reader-facing prose (Sections 1-5) and all 8 figure captions must never expose repo paths, .csv/.py, or 'Source:' trailers
     sec6_prose_only = full_prose.split("6. 시행착오")[0] if "6. 시행착오" in full_prose else full_prose
+    # Sole exception: a 표 N. caption whose table shows only part of a candidate set
+    # may point at the file holding the full set, written short as raw/<file>.csv.
+    # Nothing else is allowed through -- .py, results/, skill/ and Source: still fail,
+    # and the exemption never applies to figure captions or ordinary prose.
+    sec6_prose_only = re.sub(
+        r"(?m)^(표\s*\d+\..*)$",
+        lambda m: re.sub(r"\braw/[A-Za-z0-9_]+\.csv(?![A-Za-z0-9_])", "<table-source>", m.group(1)),
+        sec6_prose_only,
+    )
     fig_caps_only = "\n".join(p.text.strip() for p in paras if re.match(r"^그림\s*\d+\.", p.text.strip()))
     reader_facing = sec6_prose_only + "\n" + fig_caps_only
     for pat, lbl in (
         (r"\b(?:results|skill)/", "repo_path_in_prose_or_caption"),
-        (r"\.csv\b", "'.csv'_in_prose_or_caption"),
-        (r"\.py\b", "'.py'_in_prose_or_caption"),
+        # Not \b after the extension: Python counts Korean letters as word
+        # characters, so '.csv에' and '.py를' -- the normal way a Korean sentence
+        # attaches a particle, and thus the likeliest leak -- would slip past it.
+        (r"\.csv(?![A-Za-z0-9_])", "'.csv'_in_prose_or_caption"),
+        (r"\.py(?![A-Za-z0-9_])", "'.py'_in_prose_or_caption"),
         (r"\bSource:\s", "'Source:'_trailer_in_prose_or_caption"),
     ):
         if re.search(pat, reader_facing):
