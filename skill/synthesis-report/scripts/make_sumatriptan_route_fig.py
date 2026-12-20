@@ -19,6 +19,8 @@ for _stream in (_sys.stdout, _sys.stderr):
 
 import io
 import math
+from pathlib import Path
+
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -197,7 +199,9 @@ def place_step1_reactants():
 
 
 def main():
-    out_path = r"C:\Users\DS\NY\ai-drug-organic-synthesis\ai-drug-organic-synthesis-final\report\figures\fig1_sumatriptan_route.png"
+    # Resolved from this file's own location so the figure lands in the repo
+    # that is being reproduced, on whatever machine it was cloned to.
+    out_path = str(Path(__file__).resolve().parents[3] / "report" / "figures" / "fig1_sumatriptan_route.png")
 
     img_s1_l, c_s1, idx_nh2, idx_cc, idx_oc = place_step1_reactants()
 

@@ -22,6 +22,8 @@ for _stream in (_sys.stdout, _sys.stderr):
 
 import math
 import os
+from pathlib import Path
+
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -87,7 +89,9 @@ def curved_arrow(ax, p1, p2, rad=0.35, color="#D62728", lw=1.85):
 
 
 def main():
-    out_path = r"C:\Users\DS\NY\ai-drug-organic-synthesis\ai-drug-organic-synthesis-final\report\figures\fig1b_sumatriptan_mechanism.png"
+    # Resolved from this file's own location so the figure lands in the repo
+    # that is being reproduced, on whatever machine it was cloned to.
+    out_path = str(Path(__file__).resolve().parents[3] / "report" / "figures" / "fig1b_sumatriptan_mechanism.png")
 
     # Word-matched 7.8 x 5.2 in canvas -> almost 1:1 scale in Word (no shrunk tiny text!)
     fig, (axA, axB) = plt.subplots(2, 1, figsize=(7.8, 5.3), dpi=300, facecolor="white")

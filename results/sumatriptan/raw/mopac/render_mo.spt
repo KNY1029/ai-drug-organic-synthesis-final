@@ -1,9 +1,0 @@
-set defaultLoadFilter ';';
-background white;
-load "C:/Users/DS/NY/ai-drug-organic-synthesis/ai-drug-organic-synthesis-final/results/sumatriptan/raw/mopac/sumatriptan.mgf";
-wireframe 0.15; spacefill 20%; mo cutoff 0.04; mo HOMO; mo titleformat " "; mo color red blue; mo fill; mo nomesh; mo translucent 0.35;
-rotate y 45; rotate x 20; zoom 82;
-write IMAGE 1200 900 PNG "C:/Users/DS/NY/ai-drug-organic-synthesis/ai-drug-organic-synthesis-final/results/sumatriptan/raw/mopac/sumatriptan_homo.png";
-mo LUMO; mo titleformat " "; mo color red blue; mo fill; mo nomesh; mo translucent 0.35;
-write IMAGE 1200 900 PNG "C:/Users/DS/NY/ai-drug-organic-synthesis/ai-drug-organic-synthesis-final/results/sumatriptan/raw/mopac/sumatriptan_lumo.png";
-exitJmol;
