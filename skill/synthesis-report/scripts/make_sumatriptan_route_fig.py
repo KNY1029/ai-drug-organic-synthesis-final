@@ -50,7 +50,7 @@ def crop_whitespace(pil_img, pad=10):
     return pil_img.crop((x0, y0, x1, y1)), (x0, y0)
 
 
-def draw_chemdraw_curved_arrow(ax, p0, p_ctrl, p2, color="#D62728", lw=1.7, head=15.0):
+def draw_chemdraw_curved_arrow(ax, p0, p_ctrl, p2, color="#D62728", lw=1.7, head=10.0):
     """Quadratic Bezier electron-pushing arrow with a solid, full arrowhead.
 
     The head is produced by FancyArrowPatch from the curve itself, so its angle
@@ -204,7 +204,7 @@ def main():
     p2_a1 = (p_cc[0] - 10, p_cc[1] + 5)
     mx1, my1 = (p0_a1[0] + p2_a1[0]) / 2, (p0_a1[1] + p2_a1[1]) / 2
     ctrl_a1 = (mx1 - 14, my1 - 24)
-    draw_chemdraw_curved_arrow(ax1_l, p0_a1, ctrl_a1, p2_a1, head=15.0)
+    draw_chemdraw_curved_arrow(ax1_l, p0_a1, ctrl_a1, p2_a1, head=10.0)
 
     # Arrow 2: C=O pi bond -> carbonyl O (graceful C-curve bowing into clean space to the right of C=O)
     vx, vy = p_oc[0] - p_cc[0], p_oc[1] - p_cc[1]
@@ -216,7 +216,7 @@ def main():
     p0_a2 = (mid_co[0] + 5 * nx, mid_co[1] + 5 * ny)
     ctrl_a2 = (mid_co[0] + 32 * nx, mid_co[1] + 32 * ny)
     p2_a2 = (p_oc[0] + 15 * nx, p_oc[1] - 1 * ny)
-    draw_chemdraw_curved_arrow(ax1_l, p0_a2, ctrl_a2, p2_a2, lw=1.4, head=13.0)
+    draw_chemdraw_curved_arrow(ax1_l, p0_a2, ctrl_a2, p2_a2, lw=1.35, head=9.0)
 
     # Row 1 Middle
     ax1_m = fig.add_subplot(gs[0, 1])
@@ -263,7 +263,7 @@ def main():
         p2_a3 = (p_ortho[0] - 11 * ux3, p_ortho[1] + 6)
         mx3, my3 = (p0_a3[0] + p2_a3[0]) / 2, (p0_a3[1] + p2_a3[1]) / 2
         ctrl_a3 = (mx3, my3 + 42)
-        draw_chemdraw_curved_arrow(ax2_l, p0_a3, ctrl_a3, p2_a3, head=15.0)
+        draw_chemdraw_curved_arrow(ax2_l, p0_a3, ctrl_a3, p2_a3, head=10.0)
 
         # Arrow 4: N-N sigma bond cleavage -> imine N (graceful arc in open sky ABOVE N-N)
         vxn, vyn = p_nim[0] - p_nh[0], p_nim[1] - p_nh[1]
@@ -275,7 +275,7 @@ def main():
         p0_a4 = (mid_nn[0] + 4 * nnx, mid_nn[1] + 4 * nny)
         ctrl_a4 = (mid_nn[0] + 30 * nnx, mid_nn[1] + 30 * nny)
         p2_a4 = (p_nim[0] + 6 * nnx, p_nim[1] + 13 * nny)
-        draw_chemdraw_curved_arrow(ax2_l, p0_a4, ctrl_a4, p2_a4, lw=1.4, head=13.0)
+        draw_chemdraw_curved_arrow(ax2_l, p0_a4, ctrl_a4, p2_a4, lw=1.35, head=9.0)
 
     # Row 2 Middle
     ax2_m = fig.add_subplot(gs[1, 1])

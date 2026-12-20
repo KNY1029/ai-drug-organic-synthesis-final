@@ -137,9 +137,10 @@ def main():
 
     # 2 curved arrows (tight & non-overlapping)
     curved_arrow(axA, (p_nh2[0] + 0.05, p_nh2[1] + 0.42), (p_c[0] - 0.14, p_c[1] + 0.14), rad=-0.38)
-    # Offset clear of the C=O line itself: the pi bond arrow belongs beside the
-    # double bond, not across it.
-    curved_arrow(axA, (p_c[0] + 0.34, (p_c[1] + p_o[1]) / 2 - 0.04), (p_o[0] + 0.30, p_o[1] - 0.10), rad=0.40)
+    # Beside the C=O line, close enough to read as belonging to it. Pushed far
+    # enough out to clear the double bond, the arrow floated free of the
+    # structure instead; this offset is about a sixth of a bond length.
+    curved_arrow(axA, (p_c[0] + 0.15, (p_c[1] + p_o[1]) / 2 - 0.02), (p_o[0] + 0.13, p_o[1] - 0.07), rad=0.34)
 
     # Reaction arrow
     axA.annotate("", xy=(7.35, 1.35), xytext=(5.65, 1.35),
@@ -214,7 +215,7 @@ def main():
     cx = sum(q[0] for q in ring) / 6.0
     cy = sum(q[1] for q in ring) / 6.0
 
-    def inside(a, b, pull=0.16):
+    def inside(a, b, pull=0.28):
         """Midpoint of bond a-b, moved `pull` of the way toward the ring centre."""
         mx, my = (a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0
         return (mx + (cx - mx) * pull, my + (cy - my) * pull)
@@ -222,17 +223,20 @@ def main():
     def ring_arrow(a, b, rad=0.30):
         """Arrow from bond a to bond b, bowed toward the ring centre.
 
-        arc3 bends the curve perpendicular to the chord, and the direction
-        follows the sign of rad. With a fixed sign some arrows bowed outward,
-        putting the belly of the curve nearer the bonds than its own endpoints
-        and leaving the reader unable to see where the arrow begins. The sign
-        is therefore chosen per arrow from the geometry.
+        Each arrow runs between two adjacent bonds and has to travel around
+        the vertex they share, so its arc curves the same way the ring does --
+        away from the centre. The three then read as one circle drawn inside
+        the ring. The sign that does this depends on which way round the pair
+        is taken, so it is computed rather than fixed: a fixed sign bowed some
+        arrows the wrong way, and pulling the ends inward while the belly
+        swung out left the middle of the arrow closer to the bonds than its
+        own endpoints.
         """
         pa, pb = inside(*a), inside(*b)
         mx, my = (pa[0] + pb[0]) / 2.0, (pa[1] + pb[1]) / 2.0
         perp = (-(pb[1] - pa[1]), pb[0] - pa[0])
-        toward = (cx - mx, cy - my)
-        sign = 1.0 if perp[0] * toward[0] + perp[1] * toward[1] > 0 else -1.0
+        outward = (mx - cx, my - cy)
+        sign = 1.0 if perp[0] * outward[0] + perp[1] * outward[1] > 0 else -1.0
         curved_arrow(axB, pa, pb, rad=sign * rad)
 
     ring_arrow((p_c1, p_c2), (p_c2, p_ortho))
