@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-23-Point Automated Report Quality, Formatting, Evidence & Prose Gate
+24-Point Automated Report Quality, Formatting, Evidence & Prose Gate
 (ported in full from datamining-final-project/experiment/audit_report_quality.py).
 
 Used by SKILL.md's Mandatory 3-Round Review-Fix-Reverify Loop:
@@ -67,6 +67,31 @@ def selftest() -> int:
         ("Inline arrow / raw LaTeX", "반응물 -> 생성물 ($\\text{ZnCl}_2$)", lambda s: ("->" in s or "→" in s or "$" in s or "\\text{" in s)),
         ("Koreanized IUPAC / defensive prose", "4-(디메틸아미노)부탄알과 브뢴스테드 산은 반응 엔탈피로 해석하지 않는다.", lambda s: any(b in s for b in ("4-(디메틸아미노)부탄알", "브뢴스테드", "반응 엔탈피로 해석하지 않는다"))),
     ]
+
+    # Gate 24 is not a string rule, so it gets a case that exercises the real
+    # mechanism: take the standard as it stands, widen one budget the way a
+    # writing model would to make a length gate pass, and check that the hash
+    # no longer matches skill.lock. If this misses, the lock has stopped
+    # protecting anything.
+    def lock_catches_a_widened_budget(_: str) -> bool:
+        import hashlib
+        import re as _re
+        skill = SKILL_MD.read_bytes()
+        tampered = _re.sub(rb"1,050\xe2\x80\x931,280", b"1,050\xe2\x80\x932,300", skill, count=1)
+        if tampered == skill:                      # the budget moved; widen any range
+            tampered = _re.sub(rb"(\d),280\xec\x9e\x90", rb"\g<1>,300\xec\x9e\x90", skill, count=1)
+        if tampered == skill:
+            return False                           # nothing to tamper with: inconclusive
+        lock = (ROOT / "skill" / "synthesis-report" / "skill.lock")
+        if not lock.exists():
+            return False
+        recorded = next((l.strip() for l in lock.read_text(encoding="utf-8").splitlines()
+                         if l.strip() and not l.startswith("#")), "")
+        return (recorded == hashlib.sha256(skill).hexdigest()
+                and recorded != hashlib.sha256(tampered).hexdigest())
+
+    cases.append(("SKILL.md standard widened to pass a length gate", "", lock_catches_a_widened_budget))
+
     failed_catches = 0
     for label, sample, detector in cases:
         caught = detector(sample)
@@ -89,7 +114,7 @@ def main():
     # Gate 01: report/report.docx exists and carries the page-number footer
     gate(1, "report/report.docx exists", REPORT_DOCX.exists(), str(REPORT_DOCX))
     if not REPORT_DOCX.exists():
-        print(f"\nSUMMARY: {len(passes)}/23 PASSED, {len(failures)} FAILED")
+        print(f"\nSUMMARY: {len(passes)}/24 PASSED, {len(failures)} FAILED")
         sys.exit(1)
 
     doc = Document(str(REPORT_DOCX))
@@ -469,11 +494,24 @@ def main():
     out22 = (r22.stdout or r22.stderr or "").strip().splitlines()
     gate(22, "verify_skill_numbers.py PASS (SKILL.md 수치가 산출물과 일치)",
          r22.returncode == 0, out22[-1] if out22 else "")
-    print(f"\nSUMMARY: {len(passes)}/23 PASSED, {len(failures)} FAILED")
+    # Gate 24: the standard itself is unchanged.
+    # Gate 22 checks that SKILL.md's numbers match the artifacts, which a
+    # writing model can satisfy the wrong way round -- by editing SKILL.md
+    # until it agrees with whatever prose it just wrote. That has happened
+    # twice. This gate hashes the whole file against skill.lock, so any edit
+    # to the standard shows up here instead of passing silently.
+    r24 = subprocess.run(
+        [sys.executable, str(SCRIPTS_DIR / "verify_skill_lock.py")],
+        cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8", errors="replace",
+    )
+    out24 = (r24.stdout or r24.stderr or "").strip().splitlines()
+    gate(24, "verify_skill_lock.py PASS (SKILL.md이 잠금값과 일치)",
+         r24.returncode == 0, out24[-1] if out24 else "")
+    print(f"\nSUMMARY: {len(passes)}/24 PASSED, {len(failures)} FAILED")
     if failures:
-        print("ACTION REQUIRED: Fix EVERY failed gate above, regenerate report/report.docx & report/report.pdf, and re-run audit_report_quality.py until 22/22 PASS.")
+        print("ACTION REQUIRED: Fix EVERY failed gate above, regenerate report/report.docx & report/report.pdf, and re-run audit_report_quality.py until 24/24 PASS.")
         sys.exit(1)
-    print("ALL 23 AUTOMATED GATES PASSED!")
+    print("ALL 24 AUTOMATED GATES PASSED!")
 
 
 if __name__ == "__main__":
