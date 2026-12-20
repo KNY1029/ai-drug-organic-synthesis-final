@@ -93,6 +93,41 @@
     },
     "execution_provenance": "The saved result contains encoder parameters but no run manifest. The installed development version suffix identifies the same commit prefix as the current checkout; this is strong local version evidence, not an archived per-run lock."
   },
+  "MOPAC": {
+    "role": "보조 1 — 반정량 양자 계산",
+    "version": "23.2.5",
+    "environment": "Windows x64, PM7 OPT GRAPHF CHARGE=0",
+    "status": "실행 완료",
+    "evidence": "results/sumatriptan/raw/mopac/*.out ('MOPAC v23.2.5 Windows')"
+  },
+  "Jmol": {
+    "role": "보조 1·3 — 3D 경계 오비탈 및 CPK 렌더링",
+    "version": "16.4.23",
+    "environment": "Jmol-classroom, Windows x64",
+    "status": "실행 완료",
+    "evidence": "run_models.py의 Jmol.jar 경로, attempt_log.md 5번 항목"
+  },
+  "EPI Suite": {
+    "role": "보조 2 — 녹는점·끓는점 추정(가산점 지정 도구)",
+    "version": "미확인",
+    "environment": "조회 7건 모두 JSON이 아닌 응답",
+    "status": "실패 · PubChem/CRC로 대체",
+    "evidence": "results/sumatriptan/raw/episuite_results.json (7건 전부 동일 오류)"
+  },
+  "PubChem / CRC Handbook": {
+    "role": "보조 2 대체 — 1 atm 실측 녹는점·끓는점",
+    "version": "PubChem 조회 시점 2026-12, CRC Handbook (Rumble, 2023)",
+    "environment": "CAS·PubChem CID 교차 검증",
+    "status": "실행 완료",
+    "evidence": "results/sumatriptan/raw/bp_mp_state_analysis.json"
+  },
+  "RDKit": {
+    "role": "보조 3 — 구조 렌더링 및 후처리",
+    "version": "2026.03.6",
+    "environment": "Windows x64 Python",
+    "status": "실행 완료",
+    "evidence": "python -c 'import rdkit; rdkit.__version__'"
+  },
   "version_audit": {
     "audit_date": "2026-12-19",
     "method": "Read-only inspection of saved run manifests, local Git checkouts, Conda package records, and the active ASKCOS container; no model was rerun.",

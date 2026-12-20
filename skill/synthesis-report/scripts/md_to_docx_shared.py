@@ -433,11 +433,18 @@ def convert(md_path: Path, docx_path: Path, body_size: float = 11.0, table_size:
             continue
 
         # Standard flowing academic body paragraph (11.0pt Regular, zero bold)
+        #
+        # No keep_together here. A body paragraph that refuses to break runs
+        # whole to the next page the moment it does not fit, and the tail of
+        # the page it left stays blank -- 2.1 in on one page of the reference
+        # report, 2.8 in on another. Academic prose is expected to carry
+        # across a page break, so the paragraph breaks and the widow/orphan
+        # control below keeps at least two lines on each side of the break.
         p = doc.add_paragraph()
         p.paragraph_format.space_before = Pt(1)
         p.paragraph_format.space_after = Pt(4)
         p.paragraph_format.line_spacing = 1.12
-        p.paragraph_format.keep_together = True
+        p.paragraph_format.widow_control = True
         add_formatted_runs(p, stripped, body_size, base_bold=False, color=TEXT_DARK, allow_inline_bold=False)
         i += 1
 

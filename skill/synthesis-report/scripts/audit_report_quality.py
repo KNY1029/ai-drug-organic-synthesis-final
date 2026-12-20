@@ -238,7 +238,8 @@ def main():
 
     # Gate 07: Zero prohibited strings, course/skill meta-commentary, hex codes, Koreanized Brønsted/IUPAC, or defensive filler
     banned = [
-        "100%", "완벽한", "입증된", "수업 실습", "수업 예시", "가산점 항목",
+        "100%", "완벽한", "입증된", "수업 실습", "수업 예시", "가산점"  # "가산점 항목" only; a run wrote "가산점 지정 도구" and walked past the ban.
+        ,
         "기말 프로젝트 요구사항", "과제 루브릭", "Figure 0", "그림 0",
         "Tier A", "Tier B", "Tier C", "참고용입니다", "정확하지 않을 수 있습니다",
         "xlim", "자동 크롭", "자기완결적으로 유지", "등급 라벨은 사용하지 않고", "등급 분류 없이",
@@ -248,7 +249,9 @@ def main():
         "둘 중 하나라도 \"아니오\"", "둘 중 하나라도 '아니오'",
         "JOB ENDED NORMALLY", "표준 상태 원소로부터 1몰의", "전자가 채워진 가장 높은",
         "반응 엔탈피로 해석하지 않는다", "불필요한 주변 여백은 제거", "공간 채움 최대 설정",
-        "청색 질소)", "대체하지는 않는다", "0.0 Unrecognized",
+        "청색 질소)", "대체하지는 않는다", "별도로 다시 적히지 않는다", "다시 적지 않는다",
+        # Writing instructions that a run turned into sentences of the report.
+         "0.0 Unrecognized",
         # Transliterated names of individual compounds. A substance that is
         # itself the subject of a sentence is written in English, as
         # 4-(dimethylamino)butanal already is; writing one of these in Hangul
@@ -270,7 +273,10 @@ def main():
     if re.search(r"\d\.\d{5,}e[+-]?\d+", all_text, re.I):
         found_banned.append("unrounded_scientific_float")
     # Reader-facing prose (Sections 1-5) and all 8 figure captions must never expose repo paths, .csv/.py, or 'Source:' trailers
-    sec6_prose_only = full_prose.split("6. 시행착오")[0] if "6. 시행착오" in full_prose else full_prose
+    # Everything before the section 6 heading. Anchored on the number, not
+    # the title, so retitling section 6 cannot silently widen this check to
+    # the whole document.
+    sec6_prose_only = re.split(r"(?m)^6\.\s", full_prose, maxsplit=1)[0]
     # Sole exception: a 표 N. caption whose table shows only part of a candidate set
     # may point at the file holding the full set, written short as raw/<file>.csv.
     # Nothing else is allowed through -- .py, results/, skill/ and Source: still fail,
@@ -347,7 +353,10 @@ def main():
     # Gate 12: Exactly 8 tables (all <= 6 columns) matching required structural schema, explicit Markdown column alignments, & clean Table 1..8 titles
     col_counts = [len(t.columns) for t in doc.tables]
     row_counts = [len(t.rows) - 1 for t in doc.tables]
-    expected_rows = [8, 2, 6, 2, 3, 6, 5, 6]
+    # 표 7 gained the EPI Suite attempt; 표 8 now audits the five auxiliary
+    # tools beside the six required models, so the extra-credit work appears
+    # in the audit rather than only in sections 5.1-5.3.
+    expected_rows = [8, 2, 6, 2, 3, 6, 6, 11]
     tbl_titles = [p.text.strip() for p in paras if re.match(r"^표\s*\d+\.", p.text.strip())]
     missing_tbl_titles = [f"표 {n}." for n in range(1, 9) if not any(t.startswith(f"표 {n}.") for t in tbl_titles)]
     dirty_tbl_titles = [t for t in tbl_titles if "results/" in t or "원본 기록" in t]

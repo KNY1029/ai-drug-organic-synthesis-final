@@ -79,7 +79,10 @@ def main() -> int:
         errors.append("Unverified claim: Sumatriptan BP is unreported ('-' / 미보고), NOT a subliming ('승화') substance")
     if "solvent1=" in tables_txt or "reagent1=" in tables_txt:
         errors.append("Raw CSV variable prefix ('solvent1=' / 'reagent1=') in Table 3; use clean Korean '용매 / 시약' format")
-    sec6_before = prose.split("6. 시행착오")[0] if "6. 시행착오" in prose else prose
+    # Everything before the section 6 heading. Anchored on the number, not
+    # the title, so retitling section 6 cannot silently widen this check to
+    # the whole document.
+    sec6_before = re.split(r"(?m)^6\.\s", prose, maxsplit=1)[0]
     for leak_path in ("results/sumatriptan", "step_notes.md", "strategies.json", "manifest.json", "candidate_screening.json"):
         if leak_path in sec6_before:
             errors.append(f"Repository filename/path '{leak_path}' leaked into narrative prose before Section 6")
