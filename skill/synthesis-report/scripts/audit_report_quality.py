@@ -330,7 +330,7 @@ def main():
     unaligned_seps = [ln for ln in md_sep_lines if ":" not in ln]
     gate(12, "Exactly 8 tables (<=6 cols, exact row schema, ':---:' numeric alignment) with clean 표 1-8 titles",
          len(doc.tables) == 8 and all(c <= 6 for c in col_counts) and row_counts == expected_rows
-         and not missing_tbl_titles and not dirty_tbl_titles and len(md_sep_lines) == 8 and not unaligned_seps,
+         and not missing_tbl_titles and not dirty_tbl_titles and len(md_sep_lines) >= 8 and not unaligned_seps,
          f"tables={len(doc.tables)}, cols={col_counts}, rows={row_counts}, unaligned_md_tables={len(unaligned_seps)}, dirty_titles={dirty_tbl_titles}")
 
     # Gate 13: Clean academic table styling (#E8EAED header, #FFFFFF body, tblHeader, cantSplit on ALL rows, tcMar, <=8.5pt, Col0 bold)

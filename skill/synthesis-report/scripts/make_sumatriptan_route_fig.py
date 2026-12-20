@@ -24,9 +24,6 @@ from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.patches import FancyArrowPatch
-# Aliased: this module already uses pathlib.Path for the output location.
-from matplotlib.path import Path as MplPath
 import numpy as np
 from PIL import Image
 from rdkit import Chem
@@ -48,26 +45,6 @@ def crop_whitespace(pil_img, pad=10):
     x1 = min(pil_img.width, int(xs.max()) + pad)
     y1 = min(pil_img.height, int(ys.max()) + pad)
     return pil_img.crop((x0, y0, x1, y1)), (x0, y0)
-
-
-def draw_chemdraw_curved_arrow(ax, p0, p_ctrl, p2, color="#D62728", lw=1.7, head=10.0):
-    """Quadratic Bezier electron-pushing arrow with a solid, full arrowhead.
-
-    The head is produced by FancyArrowPatch from the curve itself, so its angle
-    is the curve's own tangent. Building the head separately from the shaft let
-    the two disagree wherever the curve bent sharply, and the swept-back barb
-    that was used then read as a half head -- which in a mechanism means a
-    single electron rather than a pair. Every arrow in this figure moves a
-    pair, so all of them get the same unambiguous full head, matching the
-    mechanism figure.
-    """
-    path = MplPath([tuple(p0), tuple(p_ctrl), tuple(p2)],
-                   [MplPath.MOVETO, MplPath.CURVE3, MplPath.CURVE3])
-    ax.add_patch(FancyArrowPatch(
-        path=path, arrowstyle="-|>", mutation_scale=head,
-        color=color, lw=lw, shrinkA=0, shrinkB=0,
-        joinstyle="miter", capstyle="butt", zorder=11,
-    ))
 
 
 def render_mol_tight(smiles, w=680, h=420, highlight_atoms=None, highlight_bonds=None):
@@ -169,7 +146,9 @@ def main():
     # that is being reproduced, on whatever machine it was cloned to.
     out_path = str(Path(__file__).resolve().parents[3] / "report" / "figures" / "fig1_sumatriptan_route.png")
 
-    img_s1_l, c_s1, idx_nh2, idx_cc, idx_oc = place_step1_reactants()
+    # The atom indices and coordinates this used to unpack only ever fed the
+    # electron-pushing arrows, which this figure no longer draws.
+    img_s1_l = place_step1_reactants()[0]
 
     inter_smi = "CNS(=O)(=O)Cc1ccc(NN=CCCCN(C)C)cc1"
     m_tmp = Chem.MolFromSmiles(inter_smi)
@@ -178,7 +157,6 @@ def main():
     _, img_s1_r, _ = render_mol_tight(inter_smi, highlight_atoms=cn, highlight_bonds=cnb)
 
     m3, img_s2_l, c_s2 = render_mol_tight(inter_smi, w=720, h=420)
-    f_match = list(m3.GetSubstructMatch(Chem.MolFromSmarts("[cH]1[c]([NH][N]=[CH][CH2])[cH][cH][c][cH]1")))
 
     prod_smi = "CNS(=O)(=O)Cc1ccc2[nH]cc(CCN(C)C)c2c1"
     mp_tmp = Chem.MolFromSmiles(prod_smi)
@@ -195,28 +173,6 @@ def main():
     ax1_l.axis("off")
     ax1_l.set_title("출발물질 2종 (모두 ZINC 재고)", fontsize=9.8, fontweight="bold", color="#1A1A1A", pad=3)
 
-    p_nh2 = c_s1[idx_nh2]
-    p_cc = c_s1[idx_cc]
-    p_oc = c_s1[idx_oc]
-
-    # Arrow 1: terminal -NH2 lone pair -> carbonyl C (clean arc across open gap)
-    p0_a1 = (p_nh2[0] + 8, p_nh2[1] - 16)
-    p2_a1 = (p_cc[0] - 10, p_cc[1] + 5)
-    mx1, my1 = (p0_a1[0] + p2_a1[0]) / 2, (p0_a1[1] + p2_a1[1]) / 2
-    ctrl_a1 = (mx1 - 14, my1 - 24)
-    draw_chemdraw_curved_arrow(ax1_l, p0_a1, ctrl_a1, p2_a1, head=10.0)
-
-    # Arrow 2: C=O pi bond -> carbonyl O (graceful C-curve bowing into clean space to the right of C=O)
-    vx, vy = p_oc[0] - p_cc[0], p_oc[1] - p_cc[1]
-    vd = max(1.0, math.hypot(vx, vy))
-    # Choose normal pointing away from -NH2 (to the right: positive x)
-    n1, n2 = (-vy / vd, vx / vd), (vy / vd, -vx / vd)
-    nx, ny = n1 if n1[0] > n2[0] else n2
-    mid_co = ((p_cc[0] + p_oc[0]) / 2, (p_cc[1] + p_oc[1]) / 2)
-    p0_a2 = (mid_co[0] + 5 * nx, mid_co[1] + 5 * ny)
-    ctrl_a2 = (mid_co[0] + 32 * nx, mid_co[1] + 32 * ny)
-    p2_a2 = (p_oc[0] + 15 * nx, p_oc[1] - 1 * ny)
-    draw_chemdraw_curved_arrow(ax1_l, p0_a2, ctrl_a2, p2_a2, lw=1.35, head=9.0)
 
     # Row 1 Middle
     ax1_m = fig.add_subplot(gs[0, 1])
@@ -244,38 +200,13 @@ def main():
     ax2_l.axis("off")
     ax2_l.set_title("히드라존 중간체 ([3,3]-자리옮김)", fontsize=9.8, fontweight="bold", color="#0072B2", pad=3)
 
-    if len(f_match) >= 6:
-        p_ch2 = c_s2[f_match[5]]
-        cand_orthos = [c_s2[f_match[0]]]
-        ipso_atom = m3.GetAtomWithIdx(f_match[1])
-        for nb in ipso_atom.GetNeighbors():
-            if nb.GetIsAromatic() and nb.GetIdx() != f_match[0]:
-                cand_orthos.append(c_s2[nb.GetIdx()])
-        p_ortho = min(cand_orthos, key=lambda pt: math.hypot(pt[0] - p_ch2[0], pt[1] - p_ch2[1]))
-        p_nh = c_s2[f_match[2]]
-        p_nim = c_s2[f_match[3]]
-
-        # Arrow 3: beta-carbon -> ortho-aryl carbon ([3,3]-sigmatropic new C-C bond)
-        dx3, dy3 = p_ortho[0] - p_ch2[0], p_ortho[1] - p_ch2[1]
-        d3 = max(1.0, math.hypot(dx3, dy3))
-        ux3, uy3 = dx3 / d3, dy3 / d3
-        p0_a3 = (p_ch2[0] + 4 * ux3, p_ch2[1] + 7)
-        p2_a3 = (p_ortho[0] - 11 * ux3, p_ortho[1] + 6)
-        mx3, my3 = (p0_a3[0] + p2_a3[0]) / 2, (p0_a3[1] + p2_a3[1]) / 2
-        ctrl_a3 = (mx3, my3 + 42)
-        draw_chemdraw_curved_arrow(ax2_l, p0_a3, ctrl_a3, p2_a3, head=10.0)
-
-        # Arrow 4: N-N sigma bond cleavage -> imine N (graceful arc in open sky ABOVE N-N)
-        vxn, vyn = p_nim[0] - p_nh[0], p_nim[1] - p_nh[1]
-        vdn = max(1.0, math.hypot(vxn, vyn))
-        # Choose normal pointing upward into open white space (smaller y in image coords)
-        nn1, nn2 = (-vyn / vdn, vxn / vdn), (vyn / vdn, -vxn / vdn)
-        nnx, nny = nn1 if nn1[1] < nn2[1] else nn2
-        mid_nn = ((p_nh[0] + p_nim[0]) / 2, (p_nh[1] + p_nim[1]) / 2)
-        p0_a4 = (mid_nn[0] + 4 * nnx, mid_nn[1] + 4 * nny)
-        ctrl_a4 = (mid_nn[0] + 30 * nnx, mid_nn[1] + 30 * nny)
-        p2_a4 = (p_nim[0] + 6 * nnx, p_nim[1] + 13 * nny)
-        draw_chemdraw_curved_arrow(ax2_l, p0_a4, ctrl_a4, p2_a4, lw=1.35, head=9.0)
+    # No electron-pushing arrows here. This figure is the route: molecules,
+    # conditions and the bonds that end up new. Pushing electrons needs the
+    # structure the mechanism actually passes through, and for step 2 that is
+    # the ene-hydrazine tautomer, not the hydrazone drawn here -- the old
+    # arrow started on a saturated beta carbon that has no pi electrons to
+    # give, and two arrows cannot carry a six-electron pericyclic step.
+    # Figure 3 draws the right tautomer, with all three arrows, for both steps.
 
     # Row 2 Middle
     ax2_m = fig.add_subplot(gs[1, 1])
