@@ -25,6 +25,16 @@ def read_json(p: Path):
     return json.loads(p.read_text(encoding="utf-8"))
 
 
+def must_get(row: dict, key: str, where: str = ""):
+    """Strict key lookup so key/column typos never silently disable a check."""
+    if key not in row:
+        raise KeyError(
+            f"{where} missing required key '{key}'. Actual keys: {sorted(row.keys())} "
+            "(SKILL.md Section 7.2: never use silent dict.get defaults in validators)"
+        )
+    return row[key]
+
+
 def main() -> int:
     errors = []
     if not REPORT_DOCX.exists():
@@ -37,8 +47,9 @@ def main() -> int:
     full_txt = prose + "\n" + tables_txt
 
     inp = read_json(RES / "input.json")
-    if inp["smiles"] not in full_txt:
-        errors.append(f"Target SMILES {inp['smiles']} missing from report")
+    target_smi = must_get(inp, "smiles", "input.json")
+    if target_smi not in full_txt:
+        errors.append(f"Target SMILES {target_smi} missing from report (SKILL.md Section 5.3 #1)")
     if "103628-46-2" not in full_txt or "295.41" not in full_txt:
         errors.append("Sumatriptan CAS 103628-46-2 or MW 295.41 missing")
 
@@ -90,10 +101,13 @@ def main() -> int:
 
     # 3. ASKCOS converted temperatures (K - 273.15) & scores
     ask = read_json(RAW / "askcos_raw.json")
+    compared_askcos = 0
     for sk in ("step_1", "step_2"):
-        for cand in ask[sk]["response"][:3]:
-            tc = f"{cand['temperature'] - 273.15:.2f}"
-            sc = f"{cand['score']:.4f}"
+        step_obj = must_get(ask, sk, "askcos_raw.json")
+        for cand in must_get(step_obj, "response", f"askcos_raw.json[{sk}]")[:3]:
+            tc = f"{must_get(cand, 'temperature', sk) - 273.15:.2f}"
+            sc = f"{must_get(cand, 'score', sk):.4f}"
+            compared_askcos += 1
             if tc not in tables_txt:
                 errors.append(f"ASKCOS {sk} converted temperature {tc} °C missing from Table 3")
             if sc not in tables_txt:
@@ -111,14 +125,16 @@ def main() -> int:
 
     # 6. MOPAC PM7 heats of formation, HOMO/LUMO, and .arc dipoles (ensure no stale hallucinated dipoles)
     mop = read_json(RAW / "mopac_summary.json")
+    compared_mopac = 0
     for key in ("reactant1_aldehyde", "reactant2_hydrazine", "sumatriptan"):
-        m = mop[key]
+        m = must_get(mop, key, "mopac_summary.json")
         for expected in (
-            f"{m['heat_of_formation_kcal_mol']:.2f}",
-            f"{m['homo_eV']:.3f}",
-            f"{m['homo_lumo_gap_eV']:.3f}",
-            f"{m['dipole_debye']:.2f}",
+            f"{must_get(m, 'heat_of_formation_kcal_mol', key):.2f}",
+            f"{must_get(m, 'homo_eV', key):.3f}",
+            f"{must_get(m, 'homo_lumo_gap_eV', key):.3f}",
+            f"{must_get(m, 'dipole_debye', key):.2f}",
         ):
+            compared_mopac += 1
             if expected not in tables_txt:
                 errors.append(f"MOPAC {key} value {expected} missing from Table 5")
     for stale_dip in ("2.66", "4.86", "4.94"):
@@ -166,7 +182,10 @@ def main() -> int:
             print("  -", e)
         return 1
 
-    print("[verify_evidence] PASS: All 6 models, MOPAC .arc metrics, BP/MP CIDs, and 11 references verified.")
+    print(
+        f"[verify_evidence] PASS: All 6 models, ASKCOS temps (compared={compared_askcos}), "
+        f"MOPAC .arc metrics (compared={compared_mopac}), BP/MP CIDs (compared=6), and 11 references verified."
+    )
     return 0
 
 

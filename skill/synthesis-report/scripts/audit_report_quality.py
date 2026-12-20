@@ -7,6 +7,7 @@ Used by SKILL.md's Mandatory 3-Round Review-Fix-Reverify Loop:
 Exits 0 ONLY when ALL 20 automated gates PASS. Any single failure prints an exact
 remediation target and exits 1 so the agent MUST repair and re-run.
 """
+import argparse
 import re
 import subprocess
 import sys
@@ -39,7 +40,38 @@ def gate(idx: int, name: str, ok: bool, detail: str = ""):
         failures.append(msg)
 
 
+def selftest() -> int:
+    """Deliberately feed defective inputs to verify that gates actively catch failures
+    (ported from ai-drug-finals-hub/shared/scripts/audit_gates_template.py)."""
+    print("=== [selftest] Verifying that quality gates actively catch defective inputs ===")
+    cases = [
+        ("Prohibited superlative", "이 경로는 100% 완벽한 수율이 입증된 최적 공정이다.", lambda s: any(b in s for b in ("100%", "완벽한", "입증된"))),
+        ("Generator hex/alpha leak", "막대는 #C99738 색이며 alpha = 0.38 로 그렸다.", lambda s: bool(re.search(r"#[0-9A-Fa-f]{6}\b|\balpha\s*=\s*[0-9.]+", s))),
+        ("Reader-facing path/Source leak", "그림 5. Source: results/sumatriptan/tables/table_5_mopac.csv (build_analysis.py)", lambda s: bool(re.search(r"\b(?:results|skill)/\S+|\.(?:csv|py)\b|\bSource:\s", s))),
+        ("Duplicate caption panel label", "그림 5. (a) 생성열 막대그래프. (b) HOMO 준위. (b) LUMO 준위.", lambda s: any(len(re.findall(rf"\({ch}\)", s)) > 1 for ch in "abcdAB")),
+        ("Raw NO_MATCH / LIT-xx token", "조회 결과 NO_MATCH 였으며 [LIT-01]에 기록됨.", lambda s: bool(re.search(r"\bNO_MATCH\b|\b(?:LIT|DB)-\d+\b", s))),
+        ("Inline arrow / raw LaTeX", "반응물 -> 생성물 ($\\text{ZnCl}_2$)", lambda s: ("->" in s or "→" in s or "$" in s or "\\text{" in s)),
+        ("Koreanized IUPAC / defensive prose", "4-(디메틸아미노)부탄알과 브뢴스테드 산은 반응 엔탈피로 해석하지 않는다.", lambda s: any(b in s for b in ("4-(디메틸아미노)부탄알", "브뢴스테드", "반응 엔탈피로 해석하지 않는다"))),
+    ]
+    failed_catches = 0
+    for label, sample, detector in cases:
+        caught = detector(sample)
+        print(f"  [{'OK' if caught else 'MISS'}] {label}")
+        if not caught:
+            failed_catches += 1
+    if failed_catches:
+        print(f"SELFTEST FAILED: {failed_catches} defective case(s) were NOT caught!")
+        return 1
+    print(f"SELFTEST PASSED: {len(cases)}/{len(cases)} defective input classes caught.")
+    return 0
+
+
 def main():
+    ap = argparse.ArgumentParser(description="20-gate automated report quality auditor.")
+    ap.add_argument("--selftest", action="store_true", help="Verify gates actively catch deliberately bad inputs")
+    args = ap.parse_args()
+    if args.selftest:
+        sys.exit(selftest())
     # Gate 01: report/report.docx exists
     gate(1, "report/report.docx exists", REPORT_DOCX.exists(), str(REPORT_DOCX))
     if not REPORT_DOCX.exists():
@@ -155,9 +187,36 @@ def main():
     hex_leaks = re.findall(r"#[0-9A-Fa-f]{6}\b", all_text)
     if hex_leaks:
         found_banned.append(f"hex_color_in_text:{hex_leaks[:3]}")
+    if re.search(r"\balpha\s*=\s*[0-9.]+", all_text):
+        found_banned.append("matplotlib_alpha_param_in_text")
+    if re.search(r"\b(?:LIT|DB)-\d+\b", all_text):
+        found_banned.append("internal_ref_key(LIT-xx/DB-xx)")
+    if "NO_MATCH" in all_text:
+        found_banned.append("raw_NO_MATCH_token")
+    if re.search(r"\d\.\d{5,}e[+-]?\d+", all_text, re.I):
+        found_banned.append("unrounded_scientific_float")
+    # Reader-facing prose (Sections 1-5) and all 8 figure captions must never expose repo paths, .csv/.py, or 'Source:' trailers
+    sec6_prose_only = full_prose.split("6. 시행착오")[0] if "6. 시행착오" in full_prose else full_prose
+    fig_caps_only = "\n".join(p.text.strip() for p in paras if re.match(r"^그림\s*\d+\.", p.text.strip()))
+    reader_facing = sec6_prose_only + "\n" + fig_caps_only
+    for pat, lbl in (
+        (r"\b(?:results|skill)/", "repo_path_in_prose_or_caption"),
+        (r"\.csv\b", "'.csv'_in_prose_or_caption"),
+        (r"\.py\b", "'.py'_in_prose_or_caption"),
+        (r"\bSource:\s", "'Source:'_trailer_in_prose_or_caption"),
+    ):
+        if re.search(pat, reader_facing):
+            found_banned.append(lbl)
+    # Each panel letter (a)-(d) / (A)-(B) may introduce its panel at most once per figure caption
+    for p in paras:
+        txt = p.text.strip()
+        if re.match(r"^그림\s*\d+\.", txt):
+            for ch in ("a", "b", "c", "d", "A", "B"):
+                if len(re.findall(rf"\({ch}\)", txt)) > 1:
+                    found_banned.append(f"{txt[:8]}_repeats_panel_({ch})")
     if full_prose.count("—") > 12:
         found_banned.append(f"excessive em-dashes ({full_prose.count('—')} > 12)")
-    gate(7, "Zero prohibited terms, skill/plotting meta leaks, Tier labels, or prose tells",
+    gate(7, "Zero prohibited terms, generator/path leaks, duplicate panel tags, or prose tells",
          not found_banned, f"found={found_banned}")
 
     # Gate 08: Zero inline arrow chains (-> or →) or unspaced semicolons
@@ -231,9 +290,10 @@ def main():
     gate(13, "Academic table styling (#E8EAED/#FFFFFF, tblHeader, cantSplit, tcMar, 8.5pt, Col0 bold)",
          not bad_tbl_style, f"issues={bad_tbl_style}")
 
-    # Gate 14: All 8 figures embedded with 8 non-bold italic descriptive captions & zero consecutive figures
+    # Gate 14: All 8 figures embedded with 8 non-bold italic keep_together captions, proper placement & zero consecutive figures
     fig_cap_paras = [p for p in paras if re.match(r"^그림\s*\d+\.", p.text.strip())]
     bold_fig_caps = [p.text[:25] for p in fig_cap_paras if any(r.bold for r in p.runs if r.text.strip())]
+    split_fig_caps = [p.text[:10] for p in fig_cap_paras if p.paragraph_format.keep_together is not True]
     short_caps = [p.text[:25] for p in fig_cap_paras if len(p.text.strip()) < 55]
     missing_fig_nums = [f"그림 {n}." for n in range(1, 9) if not any(p.text.strip().startswith(f"그림 {n}.") for p in fig_cap_paras)]
     cap_idxs = [i for i, p in enumerate(paras) if re.match(r"^그림\s*\d+\.", p.text.strip())]
@@ -242,10 +302,13 @@ def main():
         between = [paras[k].text.strip() for k in range(a_i + 1, b_i) if paras[k].text.strip() and not re.match(r"^(표|그림)\s*\d+\.", paras[k].text.strip())]
         if not between:
             consec_figs.append(f"{paras[a_i].text[:7]}->{paras[b_i].text[:7]}")
+    sec2_idx = next((i for i, p in enumerate(paras) if p.text.strip().startswith("2. ")), None)
+    fig1_idx = next((i for i, p in enumerate(paras) if p.text.strip().startswith("그림 1.")), None)
+    fig1_misplaced = (sec2_idx is not None and fig1_idx is not None and fig1_idx < sec2_idx)
     ok14 = (len(doc.inline_shapes) == 8 and len(fig_cap_paras) == 8 and not bold_fig_caps
-            and not short_caps and not missing_fig_nums and not consec_figs)
-    gate(14, "All 8 figures embedded with non-bold italic captions & connecting prose",
-         ok14, f"imgs={len(doc.inline_shapes)}, caps={len(fig_cap_paras)}, bold={bold_fig_caps}, short={short_caps}, consec={consec_figs}")
+            and not split_fig_caps and not short_caps and not missing_fig_nums and not consec_figs and not fig1_misplaced)
+    gate(14, "All 8 figures embedded with non-bold italic keep_together captions & connecting prose",
+         ok14, f"imgs={len(doc.inline_shapes)}, caps={len(fig_cap_paras)}, bold={bold_fig_caps}, split_cap={split_fig_caps}, short={short_caps}, consec={consec_figs}, fig1_before_sec2={fig1_misplaced}")
 
     # Gate 15: Key technical terms defined at first use (without textbook filler definitions for HoF/HOMO/LUMO)
     req_defs = ["몬테카를로 트리 탐색", "시그마트로피 자리옮김", "빔 서치", "적용 범위", "CPK", "Brønsted", "4-(dimethylamino)butanal"]
@@ -268,12 +331,20 @@ def main():
     not_x_cnt = len(re.findall(r"아니라", full_prose))
     gate(17, "Humanizer check: restrained 'not-X-but-Y' contrasts (<= 2)", not_x_cnt <= 2, f"count={not_x_cnt}")
 
-    # Gate 18: verify_evidence.py PASS
-    r18 = subprocess.run(
+    # Gate 18: verify_evidence.py + verify_citations.py PASS
+    r18a = subprocess.run(
         [sys.executable, str(SCRIPTS_DIR / "verify_evidence.py")],
         cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8", errors="replace",
     )
-    gate(18, "verify_evidence.py PASS", r18.returncode == 0, (r18.stdout or "").strip() or (r18.stderr or "").strip())
+    r18b = subprocess.run(
+        [sys.executable, str(SCRIPTS_DIR / "verify_citations.py"), "--report", str(REPORT_DOCX)],
+        cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8", errors="replace",
+    )
+    detail18 = " | ".join(
+        s for s in ((r18a.stdout or r18a.stderr or "").strip(), (r18b.stdout or r18b.stderr or "").strip()) if s
+    )
+    gate(18, "verify_evidence.py & verify_citations.py PASS",
+         r18a.returncode == 0 and r18b.returncode == 0, detail18)
 
     # Gate 19: check_numbers.py PASS (0 unmatched on report.docx)
     r19 = subprocess.run(

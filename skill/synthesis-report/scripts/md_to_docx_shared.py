@@ -357,6 +357,7 @@ def convert(md_path: Path, docx_path: Path, body_size: float = 11.0, table_size:
                 p_cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
                 p_cap.paragraph_format.space_before = Pt(2)
                 p_cap.paragraph_format.space_after = Pt(6)
+                p_cap.paragraph_format.keep_together = True
                 add_formatted_runs(p_cap, cap, 8.6, base_bold=False, base_italic=True, color=MUTED_GRAY, allow_inline_bold=False)
             i += 1
             continue
