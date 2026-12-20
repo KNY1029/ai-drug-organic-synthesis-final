@@ -76,7 +76,7 @@ def selftest() -> int:
     def lock_catches_a_widened_budget(_: str) -> bool:
         import hashlib
         import re as _re
-        skill = SKILL_MD.read_bytes()
+        skill = SKILL_MD.read_bytes().replace(b"\r\n", b"\n")
         tampered = _re.sub(
             rb"(\d[\d,]*\xe2\x80\x93)\d[\d,]*(\xec\x9e\x90\s*\(`ref\.)",
             rb"\g<1>99,999\g<2>",

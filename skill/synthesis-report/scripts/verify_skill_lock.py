@@ -30,8 +30,8 @@ LOCK = ROOT / "skill" / "synthesis-report" / "skill.lock"
 
 
 def digest() -> str:
-    """Hash the bytes, so a line-ending change is caught like any other."""
-    return hashlib.sha256(SKILL.read_bytes()).hexdigest()
+    """Hash canonical LF bytes so git core.autocrlf across OSes does not break clones."""
+    return hashlib.sha256(SKILL.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
 
 
 def read_lock() -> str:
