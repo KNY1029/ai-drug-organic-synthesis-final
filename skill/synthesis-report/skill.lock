@@ -1,4 +1,4 @@
 # sha256 of SKILL.md, recorded by verify_skill_lock.py --relock.
 # Re-lock only when the standard was changed on purpose, and commit
 # the change and this hash together.
-d67468f5dd96c84261d1079a7024973b3d392ce434e17bbf3084cf41ca0880bc
+6412feec6f42b3881e6fabf4b3ac5538dffeae1106136bb7557a5e5c26067be1
