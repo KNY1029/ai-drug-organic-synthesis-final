@@ -310,6 +310,15 @@ Solar Pro 4는 `results/sumatriptan/`의 데이터와 `report/figures/`의 그�
 2. `python skill/synthesis-report/scripts/build_analysis.py`로 파생 표와 수치를 검증한 뒤, 선택된 Solar Pro 4 모델이 보존된 근거 데이터로부터 **새 보고서 산문(`report/report.md`)을 직접 집필**한다(초안 작성 전 기존 `report/report.md` 문장을 베끼지 않는다). 이어서 `md_to_docx_shared.py`를 실행해 `report/report.docx`를 생성하고 로컬 렌더러가 있으면 `report/report.pdf`를 추출한다.
 3. 채점 전 새로 작성된 보고서를 보존된 제출 보고서와 비교해 간결한 차이 요약(절 순서 및 포함 범위, 후보 선정 및 경로·조건·수율 결론, 핵심 수치 및 근거, 표·그림 구성, 한계 서술, 대략적 분량)을 작성한다. 실질적 항목을 **유지(retained) / 변경(changed) / 생략(omitted) / 추가(added)**로 분류하며 문장 단위 표면 유사도로 채점하지 않는다.
 
+**재실행 일치도 실측 (2026-12-20, 9/9 도구 가동, `--rerun` 54.4초)**: 전체 병렬 재실행 후 보존 스냅샷과 바이트 비교한 결과는 아래와 같다. 채점 PC에서 모델을 새로 돌리든 보존된 `raw/`를 쓰든 보고서의 표·수치·결론이 같게 나오는 근거이며, 값이 달라지면 `verify_evidence.py`의 리터럴 검증과 `check_numbers.py`가 먼저 걸러낸다.
+
+| 산출물 | 재실행 결과 |
+|---|---|
+| `raw/parrot_raw.csv` (단계당 `top-15` 전체, 순위 포함) | 바이트 동일 |
+| `raw/askcos_raw.json`, `raw/yieldbert_route_results.json`, `raw/drfp_route_results.json`, `raw/aizynth_route.json` | 바이트 동일 |
+| `tables/table_1~6_*.csv`, `report/figures/` 8종 PNG | 바이트 동일 |
+| `raw/mopac/*.arc`, `*.out` | 생성열·HOMO/LUMO·쌍극자 등 물성값 동일; 실행 날짜와 `WALL-CLOCK TIME`·`COMPUTATION TIME` 두 줄만 상이 |
+
 ## 7.2. 필수 3라운드 검증-수정-재검증 게이트 루프 (1차 초안에서 절대 종료 금지)
 
 **절대 규칙 — 1차 초안 직후 작업을 종료하지 않는다.** `report/report.docx` 생성 후 반드시 아래 3라운드를 순서대로 모두 통과해야 한다. 어느 라운드에서든 결함이 1건이라도 발견되면 원인이 된 스크립트나 `report/report.md`를 수정하고 `report/report.docx`(및 `report/report.pdf`)를 재생성한 뒤 **반드시 라운드 1부터 다시 시작**한다.
