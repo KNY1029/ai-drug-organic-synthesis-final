@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-21-Point Automated Report Quality, Formatting, Evidence & Prose Gate
+23-Point Automated Report Quality, Formatting, Evidence & Prose Gate
 (ported in full from datamining-final-project/experiment/audit_report_quality.py).
 
 Used by SKILL.md's Mandatory 3-Round Review-Fix-Reverify Loop:
@@ -89,7 +89,7 @@ def main():
     # Gate 01: report/report.docx exists and carries the page-number footer
     gate(1, "report/report.docx exists", REPORT_DOCX.exists(), str(REPORT_DOCX))
     if not REPORT_DOCX.exists():
-        print(f"\nSUMMARY: {len(passes)}/22 PASSED, {len(failures)} FAILED")
+        print(f"\nSUMMARY: {len(passes)}/23 PASSED, {len(failures)} FAILED")
         sys.exit(1)
 
     doc = Document(str(REPORT_DOCX))
@@ -100,6 +100,34 @@ def main():
     md_text = REPORT_MD.read_text(encoding="utf-8") if REPORT_MD.exists() else ""
     skill_text = SKILL_MD.read_text(encoding="utf-8") if SKILL_MD.exists() else ""
     step_notes_text = (RES_DIR / "step_notes.md").read_text(encoding="utf-8") if (RES_DIR / "step_notes.md").exists() else ""
+
+    # Gate 23: the DOCX under audit was built from the current report.md.
+    # Every other gate reads the DOCX, so a stale one passes them all while the
+    # manuscript's latest edit is missing from what would be submitted -- which
+    # is what happened when the typesetting script was called without its two
+    # arguments, printed a usage error, and left the previous DOCX in place.
+    # Paragraph text is compared, not timestamps, because a commit or a checkout
+    # can touch mtimes without changing a word.
+    def _plain(s: str) -> str:
+        # The DOCX carries emphasis as run formatting, so the Markdown markers
+        # are gone from its text and only the words can be compared.
+        s = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", s)
+        # A Markdown bullet becomes list formatting, so its marker is not text.
+        s = re.sub(r"^\s*[-*+]\s+", "", s)
+        return re.sub(r"[`*_]", "", s).strip()
+
+    md_paras = [
+        _plain(ln) for ln in md_text.splitlines()
+        if ln.strip() and not ln.strip().startswith(("|", "#", "![", ">"))
+        and not re.match(r"^(표|그림)\s*\d+\.", ln.strip())
+        and not (ln.strip().startswith("*") and ln.strip().endswith("*"))
+    ]
+    docx_prose = {_plain(p.text) for p in paras}
+    missing_from_docx = [s[:60] for s in md_paras if s and s not in docx_prose]
+    gate(23, "report.docx rebuilt from the current report.md",
+         not missing_from_docx,
+         f"md_paras={len(md_paras)}, missing={len(missing_from_docx)}" +
+         (f", first={missing_from_docx[0]!r}" if missing_from_docx else ""))
 
     # Gate 02: All required raw evidence files, derived tables, and 8 300-DPI PNG figures exist
     req_raw = [
@@ -434,11 +462,11 @@ def main():
     out22 = (r22.stdout or r22.stderr or "").strip().splitlines()
     gate(22, "verify_skill_numbers.py PASS (SKILL.md 수치가 산출물과 일치)",
          r22.returncode == 0, out22[-1] if out22 else "")
-    print(f"\nSUMMARY: {len(passes)}/22 PASSED, {len(failures)} FAILED")
+    print(f"\nSUMMARY: {len(passes)}/23 PASSED, {len(failures)} FAILED")
     if failures:
         print("ACTION REQUIRED: Fix EVERY failed gate above, regenerate report/report.docx & report/report.pdf, and re-run audit_report_quality.py until 22/22 PASS.")
         sys.exit(1)
-    print("ALL 22 AUTOMATED GATES PASSED!")
+    print("ALL 23 AUTOMATED GATES PASSED!")
 
 
 if __name__ == "__main__":
