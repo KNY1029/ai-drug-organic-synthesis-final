@@ -72,8 +72,27 @@ def set_run_font(run, size_pt: float, bold: bool = False, italic: bool = False, 
 
 
 def add_formatted_runs(p, text: str, size_pt: float, base_bold: bool = False, base_italic: bool = False, color: RGBColor = TEXT_DARK, allow_inline_bold: bool = True):
-    text = re.sub(r"`([^`]+)`", r"\1", text)
-    tokens = re.split(r"(\*\*.*?\*\*|\*[^*]+?\*)", text)
+    # Code spans are taken out of the text before emphasis is looked for, and
+    # their contents are never scanned for `*`. Stripping the backticks first,
+    # as this did, let the notation inside a span act as an emphasis marker:
+    # `*Br` and `*Cl`, SynthEx's attachment points, became one italic span.
+    for part in re.split(r"(`[^`]+`)", text):
+        if not part:
+            continue
+        if part.startswith("`") and part.endswith("`") and len(part) > 2:
+            r = p.add_run(part[1:-1])
+            set_run_font(r, size_pt, bold=base_bold, italic=base_italic, color=color)
+            continue
+        _add_emphasis_runs(p, part, size_pt, base_bold, base_italic, color, allow_inline_bold)
+
+
+def _add_emphasis_runs(p, text: str, size_pt: float, base_bold: bool, base_italic: bool, color: RGBColor, allow_inline_bold: bool):
+    # A `*` only opens emphasis when a non-space follows it, and only closes
+    # emphasis when a non-space precedes it (CommonMark's flanking rule). The
+    # plain `\*...\*` pattern that was here ignored that, so the two antibonding
+    # orbitals in `C=O의 π* 오비탈 ... 인돌 π* 계에` were read as one pair of
+    # emphasis markers and the whole sentence between them came out italic.
+    tokens = re.split(r"(\*\*(?!\s).*?(?<!\s)\*\*|\*(?!\s)[^*]*?(?<!\s)\*)", text)
     for tok in tokens:
         if not tok:
             continue
