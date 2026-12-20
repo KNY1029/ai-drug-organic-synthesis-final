@@ -185,7 +185,7 @@ def main():
         xytext=(0.06, 0.50),
         arrowprops=dict(arrowstyle="-|>,head_length=0.45,head_width=0.22", lw=1.6, color="#1A1A1A"),
     )
-    ax1_m.text(0.5, 0.56, "1단계: 히드라존 축합\nEtOH, HCl (16.49 °C)", ha="center", va="bottom", fontsize=8.8, fontweight="bold", color="#1A1A1A")
+    ax1_m.text(0.5, 0.56, "1단계: 히드라존 축합\nEtOH, HCl (15.70 °C)", ha="center", va="bottom", fontsize=8.8, fontweight="bold", color="#1A1A1A")
     ax1_m.text(0.5, 0.43, "정책 확률 0.9232\n- H₂O", ha="center", va="top", fontsize=8.4, color="#374151")
 
     # Row 1 Right
@@ -219,7 +219,7 @@ def main():
         xytext=(0.06, 0.50),
         arrowprops=dict(arrowstyle="-|>,head_length=0.45,head_width=0.22", lw=1.6, color="#1A1A1A"),
     )
-    ax2_m.text(0.5, 0.56, "2단계: Fischer 인돌\nHCOOH / ZnCl₂ (56.03 °C)", ha="center", va="bottom", fontsize=8.8, fontweight="bold", color="#1A1A1A")
+    ax2_m.text(0.5, 0.56, "2단계: Fischer 인돌\nMeCN, ZnCl₂ (56.03 °C)", ha="center", va="bottom", fontsize=8.8, fontweight="bold", color="#1A1A1A")
     ax2_m.text(0.5, 0.43, "정책 확률 0.0142\n- NH₃", ha="center", va="top", fontsize=8.4, color="#374151")
 
     # Row 2 Right
