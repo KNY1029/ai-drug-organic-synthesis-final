@@ -4,7 +4,7 @@
 (ported in full from datamining-final-project/experiment/audit_report_quality.py).
 
 Used by SKILL.md's Mandatory 3-Round Review-Fix-Reverify Loop:
-Exits 0 ONLY when ALL 21 automated gates PASS. Any single failure prints an exact
+Exits 0 ONLY when ALL 22 automated gates PASS. Any single failure prints an exact
 remediation target and exits 1 so the agent MUST repair and re-run.
 """
 
@@ -89,7 +89,7 @@ def main():
     # Gate 01: report/report.docx exists and carries the page-number footer
     gate(1, "report/report.docx exists", REPORT_DOCX.exists(), str(REPORT_DOCX))
     if not REPORT_DOCX.exists():
-        print(f"\nSUMMARY: {len(passes)}/21 PASSED, {len(failures)} FAILED")
+        print(f"\nSUMMARY: {len(passes)}/22 PASSED, {len(failures)} FAILED")
         sys.exit(1)
 
     doc = Document(str(REPORT_DOCX))
@@ -422,11 +422,23 @@ def main():
          not no_page_field and not footer_blank,
          f"sections={len(footers)}, no_page_field={no_page_field}, blank={footer_blank}")
 
-    print(f"\nSUMMARY: {len(passes)}/21 PASSED, {len(failures)} FAILED")
+
+    # Gate 22: the guide's own numbers still describe the artifacts.
+    # Gates 18 and 19 check the report against the pipeline; nothing checked
+    # SKILL.md, so a per-section length or a model score could sit there stale
+    # and instruct the next writing model to state something no longer true.
+    r22 = subprocess.run(
+        [sys.executable, str(SCRIPTS_DIR / "verify_skill_numbers.py")],
+        cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8", errors="replace",
+    )
+    out22 = (r22.stdout or r22.stderr or "").strip().splitlines()
+    gate(22, "verify_skill_numbers.py PASS (SKILL.md 수치가 산출물과 일치)",
+         r22.returncode == 0, out22[-1] if out22 else "")
+    print(f"\nSUMMARY: {len(passes)}/22 PASSED, {len(failures)} FAILED")
     if failures:
-        print("ACTION REQUIRED: Fix EVERY failed gate above, regenerate report/report.docx & report/report.pdf, and re-run audit_report_quality.py until 21/21 PASS.")
+        print("ACTION REQUIRED: Fix EVERY failed gate above, regenerate report/report.docx & report/report.pdf, and re-run audit_report_quality.py until 22/22 PASS.")
         sys.exit(1)
-    print("ALL 21 AUTOMATED GATES PASSED!")
+    print("ALL 22 AUTOMATED GATES PASSED!")
 
 
 if __name__ == "__main__":
