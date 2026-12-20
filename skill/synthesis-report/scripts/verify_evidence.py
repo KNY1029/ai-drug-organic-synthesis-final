@@ -41,10 +41,22 @@ def main() -> int:
     if "103628-46-2" not in full_txt or "295.41" not in full_txt:
         errors.append("Sumatriptan CAS 103628-46-2 or MW 295.41 missing")
 
-    # 1. AiZynthFinder semantic checks
+    # 1. AiZynthFinder semantic checks (7 solved routes out of 9 total; never claim 9 solved routes)
     for tok in ("0.9940", "0.9232", "0.0142"):
         if tok not in full_txt:
             errors.append(f"AiZynthFinder metric {tok} missing")
+    if "9개의 해결 경로" in full_txt or "9개 해결 경로" in full_txt:
+        errors.append("Factual slip: total generated routes is 9, but solved routes is 7 (do not write '9개 해결 경로')")
+
+    # 1b. No fabricated sublimation claim, no raw Parrot slot variable names in Table 3, no raw repo paths in Sec 1-5 prose
+    if "승화" in full_txt:
+        errors.append("Unverified claim: Sumatriptan BP is unreported ('-' / 미보고), NOT a subliming ('승화') substance")
+    if "solvent1=" in tables_txt or "reagent1=" in tables_txt:
+        errors.append("Raw CSV variable prefix ('solvent1=' / 'reagent1=') in Table 3; use clean Korean '용매 / 시약' format")
+    sec6_before = prose.split("6. 시행착오")[0] if "6. 시행착오" in prose else prose
+    for leak_path in ("results/sumatriptan", "step_notes.md", "strategies.json", "manifest.json", "candidate_screening.json"):
+        if leak_path in sec6_before:
+            errors.append(f"Repository filename/path '{leak_path}' leaked into narrative prose before Section 6")
 
     # 2. SynthEx semantic checks (both unconstrained 42-call failure & 2-step exocyclic RouteJSON)
     for tok in ("42", "13", "14", "C15–N16", "S3–N2", "routejson-1.0"):
@@ -103,7 +115,10 @@ def main() -> int:
             errors.append(f"Expected 11 verified references in external_literature_evidence.csv, found {len(rows)}")
         for cite in ("Muddasani et al., 2006", "Inman & Moody, 2013", "Stewart, 2013", "Rumble, 2023"):
             if cite not in prose:
-                errors.append(f"In-text author-year citation '({cite})' missing from prose")
+                errors.append(f"In-text author-year citation '({cite})' missing from prose (check exact case)")
+        for ref_must in ("Genheden, S.", "Gao, H.", "Schwaller, P.", "differential reaction fingerprint", "Muddasani, P. R."):
+            if ref_must not in prose:
+                errors.append(f"Section 7 Reference bibliographic mismatch: '{ref_must}' missing (copy exact full_reference_entry from external_literature_evidence.csv)")
 
     if errors:
         print(f"[verify_evidence] FAIL ({len(errors)} issues):")

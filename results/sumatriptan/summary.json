@@ -45,25 +45,17 @@
       "parrot": [
         {
           "rank": 1,
-          "slots": [
-            "solvent1=에탄올 (CCO)",
-            "reagent1=염산 (Cl)"
-          ],
+          "display": "에탄올 (CCO) / 염산 (Cl)",
           "score": -0.8354
         },
         {
           "rank": 2,
-          "slots": [
-            "solvent1=메탄올 (CO)",
-            "reagent1=염산 (Cl)"
-          ],
+          "display": "메탄올 (CO) / 염산 (Cl)",
           "score": -1.8322
         },
         {
           "rank": 3,
-          "slots": [
-            "solvent1=에탄올 (CCO)"
-          ],
+          "display": "에탄올 (CCO) / 없음",
           "score": -3.1367
         }
       ]
@@ -102,23 +94,17 @@
       "parrot": [
         {
           "rank": 1,
-          "slots": [
-            "solvent1=포름산 (O=CO)"
-          ],
+          "display": "포름산 (O=CO) / 없음",
           "score": -1.247
         },
         {
           "rank": 2,
-          "slots": [
-            "solvent1=아세트산 (CC(=O)O)"
-          ],
+          "display": "아세트산 (CC(=O)O) / 없음",
           "score": -3.138
         },
         {
           "rank": 3,
-          "slots": [
-            "solvent1=메탄올 (CO)"
-          ],
+          "display": "메탄올 (CO) / 없음",
           "score": -3.8402
         }
       ]

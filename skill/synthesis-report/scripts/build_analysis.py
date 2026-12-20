@@ -124,15 +124,17 @@ def main():
             })
 
             p_cand = p_rows[rank - 1] if rank - 1 < len(p_rows) else {}
-            p_slots = [f"{k}={SMI_KO.get(p_cand[k], p_cand[k])}" for k in ("catalyst1", "solvent1", "solvent2", "reagent1", "reagent2") if p_cand.get(k)]
+            p_solv = [SMI_KO.get(p_cand[k], p_cand[k]) for k in ("solvent1", "solvent2") if p_cand.get(k)]
+            p_reag = [SMI_KO.get(p_cand[k], p_cand[k]) for k in ("catalyst1", "reagent1", "reagent2") if p_cand.get(k)]
+            p_disp = f"{' + '.join(p_solv) if p_solv else '없음'} / {' + '.join(p_reag) if p_reag else '없음'}"
             p_score = round(float(p_cand.get("scores", 0.0)), 4)
             cond_summary[step_key]["parrot"].append({
-                "rank": rank, "slots": p_slots, "score": p_score,
+                "rank": rank, "display": p_disp, "score": p_score,
             })
 
             t3_rows.append([
                 step_idx, rank, " + ".join(a_agents), f"{temp_c:.2f}", f"{a_score:.4f}",
-                "; ".join(p_slots) if p_slots else "없음", f"{p_score:.4f}",
+                p_disp, f"{p_score:.4f}",
             ])
     write_csv(
         TABLES / "table_3_conditions_top3.csv",
@@ -143,13 +145,13 @@ def main():
     # 4. Yield-BERT & DRFP table
     yb = read_json(RAW / "yieldbert_route_results.json")
     dr = read_json(RAW / "drfp_route_results.json")
-    yb_steps = yb.get("steps", yb.get("route_step_results", []))
-    dr_steps = dr.get("steps", dr.get("route_step_results", []))
+    yb_steps = yb.get("steps", yb.get("route_step_results", yb.get("results", [])))
+    dr_steps = dr.get("steps", dr.get("route_step_results", dr.get("results", [])))
     t4_rows = []
     for idx, (ys, ds) in enumerate(zip(yb_steps, dr_steps), 1):
-        z_raw = ys.get("raw_standardized_pred", ys.get("standardized_output", 0.0))
+        z_raw = ys.get("raw_standardized_pred", ys.get("standardized_output", ys.get("raw_standardized_output", 0.0)))
         pct = ys.get("unscaled_yield_percent_diagnostic", ys.get("raw_model_output_percent", 0.0))
-        on_bits = ds.get("on_bits_count", ds.get("active_bits", 0))
+        on_bits = ds.get("on_bits_count", ds.get("active_bits", ds.get("nonzero_bits", 0)))
         t4_rows.append([
             idx, f"{float(z_raw):+.6f}", f"{float(pct):.2f}",
             on_bits, ds.get("n_bits", 2048), "False", "미평가",

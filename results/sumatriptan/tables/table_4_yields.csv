@@ -1,1 +1,3 @@
 ﻿step,yieldbert_zscore,yieldbert_diagnostic_pct,drfp_on_bits,drfp_total_bits,in_domain,reported_yield
+1,+0.080859,34.91,35,2048,False,미평가
+2,-0.148704,28.67,69,2048,False,미평가
