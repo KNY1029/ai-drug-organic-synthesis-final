@@ -83,7 +83,7 @@ def draw_atom(ax, p, text, color="#1A1A1A", fontsize=10.5, weight="bold"):
 def curved_arrow(ax, p1, p2, rad=0.35, color="#D62728", lw=1.85):
     ax.add_patch(FancyArrowPatch(
         p1, p2, connectionstyle=f"arc3,rad={rad}",
-        arrowstyle="-|>,head_length=6.5,head_width=4.0",
+        arrowstyle="-|>,head_length=4.0,head_width=2.5",
         color=color, lw=lw, zorder=10
     ))
 
@@ -137,7 +137,9 @@ def main():
 
     # 2 curved arrows (tight & non-overlapping)
     curved_arrow(axA, (p_nh2[0] + 0.05, p_nh2[1] + 0.42), (p_c[0] - 0.14, p_c[1] + 0.14), rad=-0.38)
-    curved_arrow(axA, (p_c[0] + 0.12, (p_c[1] + p_o[1]) / 2), (p_o[0] + 0.16, p_o[1] - 0.04), rad=0.42)
+    # Offset clear of the C=O line itself: the pi bond arrow belongs beside the
+    # double bond, not across it.
+    curved_arrow(axA, (p_c[0] + 0.34, (p_c[1] + p_o[1]) / 2 - 0.04), (p_o[0] + 0.30, p_o[1] - 0.10), rad=0.40)
 
     # Reaction arrow
     axA.annotate("", xy=(7.35, 1.35), xytext=(5.65, 1.35),
@@ -204,18 +206,22 @@ def main():
     draw_atom(axB, p_n1, "NH", color="#0055AA", fontsize=9.8)
     draw_atom(axB, p_n2, "NH", color="#0055AA", fontsize=9.8)
 
-    # 3 simultaneous cyclic curved arrows around the regular 6-membered transition ring!
-    mid_c1c2 = ((p_c1[0] + p_c2[0]) / 2, (p_c1[1] + p_c2[1]) / 2)
-    mid_c2o = ((p_c2[0] + p_ortho[0]) / 2, (p_c2[1] + p_ortho[1]) / 2)
-    curved_arrow(axB, (mid_c1c2[0] + 0.06, mid_c1c2[1] + 0.06), (mid_c2o[0], mid_c2o[1] + 0.08), rad=0.35)
+    # 3 simultaneous cyclic curved arrows around the regular 6-membered transition
+    # ring. Each runs between bond midpoints pulled toward the ring centre, so the
+    # arrow sits inside the ring instead of lying on the bonds it describes --
+    # drawn on the bonds, the heads covered the very lines the reader must see.
+    ring = [p_n1, p_n2, p_c1, p_c2, p_ortho, p_ipso]
+    cx = sum(q[0] for q in ring) / 6.0
+    cy = sum(q[1] for q in ring) / 6.0
 
-    mid_ar = ((p_ipso[0] + p_ortho[0]) / 2, (p_ipso[1] + p_ortho[1]) / 2)
-    mid_ipn1 = ((p_ipso[0] + p_n1[0]) / 2, (p_ipso[1] + p_n1[1]) / 2)
-    curved_arrow(axB, (mid_ar[0] + 0.06, mid_ar[1]), (mid_ipn1[0] + 0.02, mid_ipn1[1] + 0.06), rad=-0.35)
+    def inside(a, b, pull=0.30):
+        """Midpoint of bond a-b, moved `pull` of the way toward the ring centre."""
+        mx, my = (a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0
+        return (mx + (cx - mx) * pull, my + (cy - my) * pull)
 
-    mid_nn = ((p_n1[0] + p_n2[0]) / 2, (p_n1[1] + p_n2[1]) / 2)
-    mid_n2c1 = ((p_n2[0] + p_c1[0]) / 2, (p_n2[1] + p_c1[1]) / 2)
-    curved_arrow(axB, (mid_nn[0] + 0.04, mid_nn[1] - 0.06), (mid_n2c1[0] + 0.08, mid_n2c1[1]), rad=0.35)
+    curved_arrow(axB, inside(p_c1, p_c2), inside(p_c2, p_ortho), rad=0.30)
+    curved_arrow(axB, inside(p_ipso, p_ortho), inside(p_ipso, p_n1), rad=0.30)
+    curved_arrow(axB, inside(p_n1, p_n2), inside(p_n2, p_c1), rad=0.30)
 
     # Reaction arrow
     axB.annotate("", xy=(7.35, 1.35), xytext=(5.55, 1.35),

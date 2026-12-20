@@ -224,6 +224,13 @@ def main():
         "JOB ENDED NORMALLY", "표준 상태 원소로부터 1몰의", "전자가 채워진 가장 높은",
         "반응 엔탈피로 해석하지 않는다", "불필요한 주변 여백은 제거", "공간 채움 최대 설정",
         "청색 질소)", "대체하지는 않는다", "0.0 Unrecognized",
+        # Transliterated names of individual compounds. A substance that is
+        # itself the subject of a sentence is written in English, as
+        # 4-(dimethylamino)butanal already is; writing one of these in Hangul
+        # puts two scripts inside a single noun phrase. Group, skeleton and
+        # solvent names stay Korean (indole, hydrazone, ethanol and the rest),
+        # which is why they are absent here.
+        "벤즈이미다졸", "디메틸아민", "메틸아민", "설포닐 클로라이드", "브로모에틸",
     ]
     found_banned = [b for b in banned if b.lower() in all_text.lower()]
     hex_leaks = re.findall(r"#[0-9A-Fa-f]{6}\b", all_text)

@@ -55,9 +55,12 @@ def draw_chemdraw_curved_arrow(
     p2,
     color="#D62728",
     lw=1.35,
-    head_len=13.5,
-    head_half_w=4.4,
-    notch=3.2,
+    # Sized against the rendered bond length, not the line weight: at the
+    # previous size the barb was no wider than the curve itself and the
+    # reader could not tell which end of the arrow was the head.
+    head_len=22.0,
+    head_half_w=7.2,
+    notch=4.5,
 ):
     """Draw a smooth quadratic Bézier curve in imshow pixel coordinates with a
     sleek, delicate ChemDraw-style swept-back barbed arrowhead.
@@ -238,7 +241,7 @@ def main():
     p2_a1 = (p_cc[0] - 10, p_cc[1] + 5)
     mx1, my1 = (p0_a1[0] + p2_a1[0]) / 2, (p0_a1[1] + p2_a1[1]) / 2
     ctrl_a1 = (mx1 - 14, my1 - 24)
-    draw_chemdraw_curved_arrow(ax1_l, p0_a1, ctrl_a1, p2_a1, head_len=13.0, head_half_w=4.2)
+    draw_chemdraw_curved_arrow(ax1_l, p0_a1, ctrl_a1, p2_a1, head_len=22.0, head_half_w=7.2)
 
     # Arrow 2: C=O pi bond -> carbonyl O (graceful C-curve bowing into clean space to the right of C=O)
     vx, vy = p_oc[0] - p_cc[0], p_oc[1] - p_cc[1]
@@ -250,7 +253,7 @@ def main():
     p0_a2 = (mid_co[0] + 5 * nx, mid_co[1] + 5 * ny)
     ctrl_a2 = (mid_co[0] + 32 * nx, mid_co[1] + 32 * ny)
     p2_a2 = (p_oc[0] + 15 * nx, p_oc[1] - 1 * ny)
-    draw_chemdraw_curved_arrow(ax1_l, p0_a2, ctrl_a2, p2_a2, lw=1.25, head_len=10.5, head_half_w=3.5, notch=2.5)
+    draw_chemdraw_curved_arrow(ax1_l, p0_a2, ctrl_a2, p2_a2, lw=1.45, head_len=18.0, head_half_w=6.0, notch=3.8)
 
     # Row 1 Middle
     ax1_m = fig.add_subplot(gs[0, 1])
@@ -297,7 +300,7 @@ def main():
         p2_a3 = (p_ortho[0] - 11 * ux3, p_ortho[1] + 6)
         mx3, my3 = (p0_a3[0] + p2_a3[0]) / 2, (p0_a3[1] + p2_a3[1]) / 2
         ctrl_a3 = (mx3, my3 + 42)
-        draw_chemdraw_curved_arrow(ax2_l, p0_a3, ctrl_a3, p2_a3, head_len=13.5, head_half_w=4.3)
+        draw_chemdraw_curved_arrow(ax2_l, p0_a3, ctrl_a3, p2_a3, head_len=22.0, head_half_w=7.2)
 
         # Arrow 4: N-N sigma bond cleavage -> imine N (graceful arc in open sky ABOVE N-N)
         vxn, vyn = p_nim[0] - p_nh[0], p_nim[1] - p_nh[1]
@@ -309,7 +312,7 @@ def main():
         p0_a4 = (mid_nn[0] + 4 * nnx, mid_nn[1] + 4 * nny)
         ctrl_a4 = (mid_nn[0] + 30 * nnx, mid_nn[1] + 30 * nny)
         p2_a4 = (p_nim[0] + 6 * nnx, p_nim[1] + 13 * nny)
-        draw_chemdraw_curved_arrow(ax2_l, p0_a4, ctrl_a4, p2_a4, lw=1.25, head_len=10.5, head_half_w=3.5, notch=2.5)
+        draw_chemdraw_curved_arrow(ax2_l, p0_a4, ctrl_a4, p2_a4, lw=1.45, head_len=18.0, head_half_w=6.0, notch=3.8)
 
     # Row 2 Middle
     ax2_m = fig.add_subplot(gs[1, 1])
