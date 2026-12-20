@@ -215,12 +215,18 @@ def main():
     cx = sum(q[0] for q in ring) / 6.0
     cy = sum(q[1] for q in ring) / 6.0
 
-    def inside(a, b, pull=0.28):
-        """Midpoint of bond a-b, moved `pull` of the way toward the ring centre."""
+    def inside(a, b, pull=0.07):
+        """Midpoint of bond a-b, moved `pull` of the way toward the ring centre.
+
+        Barely moved: an arrow that pushes electrons out of a bond starts on
+        that bond, and at a larger offset the arrows floated in the middle of
+        the ring touching nothing. The clearance that the earlier, larger pull
+        was buying is now provided by the arc bending outward instead.
+        """
         mx, my = (a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0
         return (mx + (cx - mx) * pull, my + (cy - my) * pull)
 
-    def ring_arrow(a, b, rad=0.30):
+    def ring_arrow(a, b, rad=0.24):
         """Arrow from bond a to bond b, bowed toward the ring centre.
 
         Each arrow runs between two adjacent bonds and has to travel around
