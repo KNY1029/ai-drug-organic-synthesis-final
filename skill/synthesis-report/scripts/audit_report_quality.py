@@ -4,7 +4,7 @@
 (ported in full from datamining-final-project/experiment/audit_report_quality.py).
 
 Used by SKILL.md's Mandatory 3-Round Review-Fix-Reverify Loop:
-Exits 0 ONLY when ALL 22 automated gates PASS. Any single failure prints an exact
+Exits 0 ONLY when ALL 24 automated gates PASS. Any single failure prints an exact
 remediation target and exits 1 so the agent MUST repair and re-run.
 """
 
@@ -77,9 +77,12 @@ def selftest() -> int:
         import hashlib
         import re as _re
         skill = SKILL_MD.read_bytes()
-        tampered = _re.sub(rb"1,050\xe2\x80\x931,280", b"1,050\xe2\x80\x932,300", skill, count=1)
-        if tampered == skill:                      # the budget moved; widen any range
-            tampered = _re.sub(rb"(\d),280\xec\x9e\x90", rb"\g<1>,300\xec\x9e\x90", skill, count=1)
+        tampered = _re.sub(
+            rb"(\d[\d,]*\xe2\x80\x93)\d[\d,]*(\xec\x9e\x90\s*\(`ref\.)",
+            rb"\g<1>99,999\g<2>",
+            skill,
+            count=1,
+        )
         if tampered == skill:
             return False                           # nothing to tamper with: inconclusive
         lock = (ROOT / "skill" / "synthesis-report" / "skill.lock")
@@ -106,7 +109,7 @@ def selftest() -> int:
 
 
 def main():
-    ap = argparse.ArgumentParser(description="21-gate automated report quality auditor.")
+    ap = argparse.ArgumentParser(description="24-gate automated report quality auditor.")
     ap.add_argument("--selftest", action="store_true", help="Verify gates actively catch deliberately bad inputs")
     args = ap.parse_args()
     if args.selftest:
