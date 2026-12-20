@@ -15,17 +15,21 @@ context_window: max
   - `results/sumatriptan/raw/*`, `results/sumatriptan/tables/*.csv`, `results/sumatriptan/external_literature_evidence.csv`에서 직접 새로운 한국어 학술 산문을 작성한다. **기존 `report/report.md`의 저장된 문장을 그대로 복사하거나 수정 없이 `md_to_docx_shared.py`만 단순 재실행하는 것은 Solar가 작성한 재현으로 인정되지 않는다.**
   - 동시에 필수 절 계층(`1.`, `2.`, `2.1.`, `2.2.`, `3.`, `4.`, `5.`, `5.1.`, `5.2.`, `5.3.`, `6.`, `6.1.`, `7. 참고문헌 (References)`), 6.1절의 **8개 표 스키마**(`<= 6열`), 6.2절의 **8개 그림(`그림 1`~`그림 8`)**, 그리고 표준 번호 매김 참고문헌(`1.`~`11.`, 본문 내 외래 문헌·특허·편람은 `(저자, 연도)` 표기 — 임의의 `[1]`, `[DB-01]`, `[LIT-01]` 대괄호 태그 금지)을 정확히 유지하며 참고문헌 포함 **20쪽 이하**(`11.0pt` 기준 약 10~13쪽)로 작성한다.
 - **수치·SMILES·식별자·문헌 날조 절대 금지**: 모든 정량 수치, SMILES, CAS 번호, PubChem CID, 특허 번호, DOI, URL은 반드시 `results/<이름>/` 안의 파일에서 직접 읽어야 하며 기억에 의존해 추정하지 않는다.
-- **보존된 원본 출력으로부터 파생 지표를 재계산**: `python skill/synthesis-report/scripts/build_analysis.py`는 고정된 `results/sumatriptan/raw/*`(MOPAC `.arc` 쌍극자 모멘트 및 ASKCOS 켈빈 온도 포함)를 읽어 섭씨 변환값, HOMO 에너지 차이, `summary.json`, `tables/table_*.csv`를 결정론적으로 재생성한다. 원본 파일이 누락되거나 검증이 실패한 경우가 아니면 외부 유료 API나 무거운 로컬 서버를 임의로 재호출해 보존된 스냅샷을 덮어쓰지 않는다.
+- **환경 자동 감지 및 실행 모드 선택 (`run_models.py` — 무단 덮어쓰기 방지 & 폴백)**:
+  - `skill/synthesis-report/scripts/run_models.py --check`는 현재 실행 환경에서 지정 **6종 합성 모델(`AiZynthFinder`, `SynthEx`, `ASKCOS`, `Parrot`, `Yield-BERT`, `DRFP`)뿐 아니라 3종 보조 분석 도구(`MOPAC PM7`, `Jmol 3D`, `RDKit`)**의 설치·가동 여부를 자동 탐색한다.
+  - 대화형 세션에서 사용자가 모델 재실행 여부를 미리 지정하지 않았다면, 기존 `results/<이름>/raw/`를 임의로 덮어쓰지 말고 감지된 도구 현황과 병렬 예상 소요 시간(로컬 모델·보조 도구 병렬 실행 약 30~90초, `SynthEx` 42회 LLM API 호출 포함 시 약 6~10분, 보존 `raw/` 사용 시 약 10~15초)을 안내한 뒤 **① 감지된 도구를 병렬로 새로 실행할지(미설치·미기동 도구는 보존된 `raw/` 검증 스냅샷 자동 사용), ② 기존 보존된 `raw/` 결과로 즉시 보고서를 작성할지** 먼저 확인한다.
+  - 비대화형 자동 배치 실행(`--auto` 등 사용자 입력 대기가 불가능한 채점 환경)에서는 입력 대기로 멈추지 않도록, 프롬프트에 모델 재실행이 명시되었거나 `raw/`가 비어 있으면 `python skill/synthesis-report/scripts/run_models.py --rerun`으로 감지된 도구를 병렬 실행(미설치 도구는 보존 스냅샷 폴백)하고, 별도 재실행 지시가 없고 `raw/`가 완비되어 있으면 `--use-cached`로 파생 요약표(`build_analysis.py`)와 그림을 결정론적으로 재생성한 뒤 보고서를 집필한다.
 - **`report/report.docx` 수동 편집 절대 금지**: 문구, 레이아웃, 쪽수, 분석 결론을 고쳐야 할 때는 이 `SKILL.md`와 스크립트 및 `report/report.md`를 수정한 뒤 다시 컴파일한다.
 
 ---
 
-# 1. 저장소 탐색, 단계별 동반 스킬 및 분석 재생성 (가장 먼저 실행)
+# 1. 저장소 탐색, 실행 모드 확인, 단계별 동반 스킬 및 분석 재생성 (가장 먼저 실행)
 
 1. `README.md`와 `results/sumatriptan/input.json`을 읽어 저장소 구조(`results/sumatriptan/`, `skill/`, `report/`)와 대상 물질 정보(`Sumatriptan`, CAS `103628-46-2`, SMILES `CNS(=O)(=O)Cc1ccc2[nH]cc(CCN(C)C)c2c1`, MW `295.41 Da`)를 확인한다(새 물질이 입력된 경우 RDKit로 SMILES 파싱 가능 여부와 구조 일치 여부를 먼저 확인하고 실패 시 즉시 중단·보고한다).
-2. 저장소 루트에서 `python skill/synthesis-report/scripts/build_analysis.py`를 실행하여 `results/sumatriptan/summary.json`과 **6종 파생 요약 CSV**(`results/sumatriptan/tables/table_1_*.csv` ~ `table_6_*.csv`)가 오류 없이 재생성되는지 확인한다.
-3. RDKit·Matplotlib·Pillow 환경에서 그림 생성 스크립트(`make_sumatriptan_route_fig.py`, `make_sumatriptan_mechanism_fig.py`, `render_supporting_figures.py`)로 `report/figures/`의 **8종 300-DPI PNG 그림**이 정상 존재하는지 확인한다.
-4. 집필 전 `results/sumatriptan/attempt_log.md`(실제 수행한 5건의 시행착오·배운 점·개선 기록), `results/sumatriptan/step_notes.md`(단계별 결합 변화 및 메커니즘 검증 노트), **`results/sumatriptan/external_literature_evidence.csv`**(검증된 11건의 모델 논문·특허·편람·DB 원장)를 전수 확인한다.
+2. 저장소 루트에서 `python skill/synthesis-report/scripts/run_models.py --check`를 실행해 6종 합성 모델 및 3종 보조 도구(`MOPAC`, `Jmol`, `RDKit`)의 로컬 설치·가동 상태를 점검한다.
+   - **대화형 실행 시**: 사용자가 이미 선택하지 않았다면 감지된 도구를 병렬 재실행(`--rerun`, 미설치 도구는 기존 `raw/` 자동 유지)할지, 보존된 `raw/` 스냅샷(`--use-cached`)을 그대로 사용할지 먼저 질문하여 선택에 따라 실행한다.
+   - **비대화형(`--auto`) 실행 시**: 프롬프트의 재실행 지시 또는 `raw/` 완비 여부에 따라 `--rerun` 또는 `--use-cached`를 비차단(non-blocking)으로 수행해 `results/sumatriptan/summary.json`, **6종 파생 요약 CSV**(`results/sumatriptan/tables/table_1_*.csv` ~ `table_6_*.csv`), 그리고 `report/figures/`의 **8종 300-DPI PNG 그림**이 정상 준비되었는지 확인한다.
+3. 집필 전 `results/sumatriptan/attempt_log.md`(실제 수행한 5건의 시행착오·배운 점·개선 기록), `results/sumatriptan/step_notes.md`(단계별 결합 변화 및 메커니즘 검증 노트), **`results/sumatriptan/external_literature_evidence.csv`**(검증된 11건의 모델 논문·특허·편람·DB 원장)를 전수 확인한다.
 
 ## 1.1. 단계별 번들 동반 스킬 및 품질 표준 (`skill/` 내장 4종)
 
@@ -111,7 +115,7 @@ context_window: max
 | **조건 2** | **Parrot** (USPTO CPU, `0fb23255`) | `inference.py` (`config_inference_use_uspto.yaml`) | `parrot_raw.csv` -> `tables/table_3_conditions_top3.csv` | 역할 슬롯 분리 출력(온도 미출력); 1단계 에탄올/염산(`-0.8354`), 2단계 포름산(`-1.2470`)·아세트산(`-3.1380`) 제시로 ASKCOS 2단계 1위의 산 누락 보완. |
 | **수율 1** | **Yield-BERT** (`rxn_yields` `0.0.1`, `FullCV_01`) | 단계별 반응 SMILES, 단일 프로세스 CPU 추론 후 학습 평균(`32.71%`)·표준편차(`27.16%`) 역변환 | `yieldbert_route_results.json` -> `tables/table_4_yields.csv` | 표준화 z-score(`+0.080859`, `-0.148704`) 역변환 값(`34.91%`, `28.67%`)은 Buchwald–Hartwig 학습 영역 밖이므로 외삽 진단값으로만 기록하고 보고 수율은 `미평가` 확정 + 문헌 기준치·소규모 HPLC/단리 수율 실측 대안 제시. |
 | **수율 2** | **DRFP** (`0.1.dev1`) | `DrfpEncoder.encode` (`2048`비트, 반경 3, rings) | `drfp_route_results.json` -> `tables/table_4_yields.csv` | 단계별 활성 비트(`35 / 2048`, `69 / 2048`) 확인; 해당 반응군·조건 회귀 학습 범위 밖이므로 수율 `미평가`. |
-| **보조 1** | **MOPAC 23.2.5** (`PM7`) + **Jmol 16.4.23** | `PM7 OPT GRAPHF CHARGE=0` 최적화 및 `.mgf` 3D HOMO/LUMO 렌더링(`set defaultLoadFilter ';'`, `mo cutoff 0.04`) | `mopac_summary.json`, `mopac/*.out`, `mopac/*.arc`, `mopac/*.mgf` | 세 분자 모두 `JOB ENDED NORMALLY`; `.arc` 실측 쌍극자(`2.90`, `4.41`, `7.34 D`), 히드라진 HOMO(`-8.633 eV`) vs 알데히드 LUMO(`+0.739 eV`) 및 수마트립탄 HOMO/LUMO **2×2 공간 분포(`그림 6`)** 위치선택성 해석. |
+| **보조 1** | **MOPAC 23.2.5** (`PM7`) + **Jmol 16.4.23** | `PM7 OPT GRAPHF CHARGE=0` 최적화 및 `.mgf` 3D HOMO/LUMO 렌더링(`set defaultLoadFilter ';'`, `mo cutoff 0.04`) | `mopac_summary.json`, `mopac/*.out`, `mopac/*.arc`, `mopac/*.mgf` | 세 분자 모두 정상 수렴; `.arc` 실측 쌍극자(`2.90`, `4.41`, `7.34 D`), 히드라진 HOMO(`-8.633 eV`) vs 알데히드 LUMO(`+0.739 eV`) 및 수마트립탄 HOMO/LUMO **1×4 가로 한 줄 공간 분포(`그림 6`)** 위치선택성 해석. |
 | **보조 2** | **PubChem & CRC 1 atm 상전이 대조** | CAS 및 PubChem CID 교차 검증된 `1 atm` 실측 녹는점·끓는점과 ASKCOS 온도 대조 | `bp_mp_state_analysis.json` -> `tables/table_6_bp_mp.csv` | 기체 염화수소(`-85.05 °C`)의 에탄올성/수용액 정량 투입 및 아세트산 응고(`16.6 °C`) 대비 포름산(`8.4 °C`) 또는 아세토니트릴+`ZnCl₂`(`56.03 °C`) 실험 조합 확정. |
 | **보조 3** | **3D CPK 공간 채움 모형** (`Jmol`) | MOPAC PM7 최적화 구조 `spacefill 100%`, `rotate best` 사선 시점 | `report/figures/fig6_3d_cpk_accessibility.png` | 말단 포밀기(`-CH=O`)와 파라 히드라진(`-NH₂`) 외부 노출 확인 및 정적 단일 형태 한계 명시. |
 

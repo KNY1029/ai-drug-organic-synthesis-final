@@ -1,27 +1,29 @@
+set defaultLoadFilter ';';
 background white;
 set antialiasDisplay true;
 frank off;
-load "C:/Users/DS/NY/ai-drug-organic-synthesis/ai-drug-organic-synthesis-final/results/sumatriptan/raw/mopac/reactant1_aldehyde.mgf";
+
+load "reactant1_aldehyde.mgf";
 spacefill 100%;
 rotate best;
 rotate y -25;
 rotate x 22;
 zoom 88;
-write IMAGE 1000 780 PNG "C:/Users/DS/NY/ai-drug-organic-synthesis/ai-drug-organic-synthesis-final/results/sumatriptan/raw/mopac/reactant1_cpk_best.png";
+write IMAGE 1000 780 PNG "reactant1_cpk_best.png";
 
-load "C:/Users/DS/NY/ai-drug-organic-synthesis/ai-drug-organic-synthesis-final/results/sumatriptan/raw/mopac/reactant2_hydrazine.mgf";
+load "reactant2_hydrazine.mgf";
 spacefill 100%;
 rotate best;
 rotate y 18;
 rotate x 20;
 zoom 88;
-write IMAGE 1000 780 PNG "C:/Users/DS/NY/ai-drug-organic-synthesis/ai-drug-organic-synthesis-final/results/sumatriptan/raw/mopac/reactant2_cpk_best.png";
+write IMAGE 1000 780 PNG "reactant2_cpk_best.png";
 
-load "C:/Users/DS/NY/ai-drug-organic-synthesis/ai-drug-organic-synthesis-final/results/sumatriptan/raw/mopac/sumatriptan.mgf";
+load "sumatriptan.mgf";
 spacefill 100%;
 rotate best;
 rotate x 18;
 rotate y -15;
 zoom 88;
-write IMAGE 1000 780 PNG "C:/Users/DS/NY/ai-drug-organic-synthesis/ai-drug-organic-synthesis-final/results/sumatriptan/raw/mopac/sumatriptan_cpk_best.png";
+write IMAGE 1000 780 PNG "sumatriptan_cpk_best.png";
 exitJmol;

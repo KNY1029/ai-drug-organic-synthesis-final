@@ -3,34 +3,36 @@ background white;
 set antialiasDisplay true;
 frank off;
 
-load "C:/Users/DS/NY/ai-drug-organic-synthesis/ai-drug-organic-synthesis-final/results/sumatriptan/raw/mopac/reactant2_hydrazine.mgf";
+load "reactant2_hydrazine.mgf";
 wireframe 0.15; spacefill 20%;
 rotate best; rotate y 18; rotate x 20; zoom 92;
 mo cutoff 0.04;
 mo HOMO;
 mo titleformat " ";
 mo fill; mo nomesh; mo translucent 0.32;
-write IMAGE 960 720 PNG "C:/Users/DS/NY/ai-drug-organic-synthesis/ai-drug-organic-synthesis-final/results/sumatriptan/raw/mopac/hydrazine_homo_clean.png";
+write IMAGE 960 720 PNG "hydrazine_homo_clean.png";
 
-load "C:/Users/DS/NY/ai-drug-organic-synthesis/ai-drug-organic-synthesis-final/results/sumatriptan/raw/mopac/reactant1_aldehyde.mgf";
+load "reactant1_aldehyde.mgf";
 wireframe 0.15; spacefill 20%;
 rotate best; rotate y -25; rotate x 22; zoom 92;
 mo cutoff 0.04;
 mo LUMO;
 mo titleformat " ";
 mo fill; mo nomesh; mo translucent 0.32;
-write IMAGE 960 720 PNG "C:/Users/DS/NY/ai-drug-organic-synthesis/ai-drug-organic-synthesis-final/results/sumatriptan/raw/mopac/aldehyde_lumo_clean.png";
+write IMAGE 960 720 PNG "aldehyde_lumo_clean.png";
 
-load "C:/Users/DS/NY/ai-drug-organic-synthesis/ai-drug-organic-synthesis-final/results/sumatriptan/raw/mopac/sumatriptan.mgf";
+load "sumatriptan.mgf";
 wireframe 0.15; spacefill 20%;
-rotate best; rotate y 25; rotate x 20; zoom 92;
+rotate best; rotate x 18; rotate y -15; zoom 92;
 mo cutoff 0.04;
 mo HOMO;
 mo titleformat " ";
 mo fill; mo nomesh; mo translucent 0.32;
-write IMAGE 960 720 PNG "C:/Users/DS/NY/ai-drug-organic-synthesis/ai-drug-organic-synthesis-final/results/sumatriptan/raw/mopac/sumatriptan_homo_clean.png";
+write IMAGE 960 720 PNG "sumatriptan_homo_clean.png";
+
+mo cutoff 0.04;
 mo LUMO;
 mo titleformat " ";
 mo fill; mo nomesh; mo translucent 0.32;
-write IMAGE 960 720 PNG "C:/Users/DS/NY/ai-drug-organic-synthesis/ai-drug-organic-synthesis-final/results/sumatriptan/raw/mopac/sumatriptan_lumo_clean.png";
+write IMAGE 960 720 PNG "sumatriptan_lumo_clean.png";
 exitJmol;

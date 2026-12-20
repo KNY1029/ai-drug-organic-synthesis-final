@@ -3,7 +3,7 @@
                      SUMMARY OF  PM7 CALCULATION
 
                                                        MOPAC v23.2.5 Windows
-                                                       Sat Dec 19 06:03:12 2026
+                                                       Sun Dec 20 20:14:01 2026
 
            Empirical Formula: C6 H13 N O  =    21 atoms
 
@@ -32,8 +32,8 @@
             H    19    H    10     4.98131
             H    16    H    21     3.17756
           SCF CALCULATIONS        =         76
-          WALL-CLOCK TIME         =      0.389 SECONDS
-          COMPUTATION TIME        =      0.453 SECONDS
+          WALL-CLOCK TIME         =      0.477 SECONDS
+          COMPUTATION TIME        =      0.688 SECONDS
 
 
           FINAL GEOMETRY OBTAINED
