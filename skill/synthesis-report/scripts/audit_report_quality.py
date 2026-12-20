@@ -42,14 +42,31 @@ FIG_DIR = ROOT / "report" / "figures"
 
 failures = []
 passes = []
+env_blocked = []
 
 
-def gate(idx: int, name: str, ok: bool, detail: str = ""):
-    tag = "PASS" if ok else "FAIL"
+def gate(idx: int, name: str, ok: bool, detail: str = "", env_reason: str = ""):
+    """Record a gate result.
+
+    A gate can fail for two different reasons: the report is wrong, or an
+    artifact the gate needs was never produced on this host. Collapsing both
+    into FAIL hides which one happened -- a reproduction run then looks like bad
+    writing when the real cause is a missing tool. env_reason marks the second
+    case: those gates still count as not passed and still exit non-zero, but the
+    reason is reported separately so the cause is not guessed at.
+    """
+    if ok:
+        tag = "PASS"
+    elif env_reason:
+        tag = "ENV-BLOCKED"
+    else:
+        tag = "FAIL"
     msg = f"[{tag}] Gate {idx:02d} - {name}" + (f" ({detail})" if detail else "")
     print(msg)
     if ok:
         passes.append(idx)
+    elif env_reason:
+        env_blocked.append(f"{msg} <- {env_reason}")
     else:
         failures.append(msg)
 
@@ -117,7 +134,7 @@ def main():
     # Gate 01: report/report.docx exists and carries the page-number footer
     gate(1, "report/report.docx exists", REPORT_DOCX.exists(), str(REPORT_DOCX))
     if not REPORT_DOCX.exists():
-        print(f"\nSUMMARY: {len(passes)}/24 PASSED, {len(failures)} FAILED")
+        print(f"\nSUMMARY: {len(passes)}/24 PASSED, {len(failures)} FAILED, {len(env_blocked)} ENV-BLOCKED")
         sys.exit(1)
 
     doc = Document(str(REPORT_DOCX))
@@ -331,7 +348,7 @@ def main():
     # Gate 10: Concise noun-phrase headings & trailing periods on all H2 subsections
     h1s = re.findall(r"^##\s+(.+)$", md_text, flags=re.M)
     h2s = re.findall(r"^###\s+(.+)$", md_text, flags=re.M)
-    req_h2_prefixes = ["2.1.", "2.2.", "5.1.", "5.2.", "5.3.", "6.1."]
+    req_h2_prefixes = ["2.1.", "2.2.", "5.1.", "5.2.", "5.3.", "6.1.", "6.2.", "6.3."]
     missing_h2 = [pfx for pfx in req_h2_prefixes if not any(h.startswith(pfx) for h in h2s)]
     bad_h2 = [h for h in h2s if not re.match(r"^\d+\.\d+\.\s+", h)]
     clause_h = [h for h in h1s + h2s if any(q in h for q in ["어떻게", "왜 ", "무엇을", "?"])]
@@ -388,12 +405,24 @@ def main():
     gate(13, "Academic table styling (#E8EAED/#FFFFFF, tblHeader, cantSplit, tcMar, 8.5pt, Col0 bold)",
          not bad_tbl_style, f"issues={bad_tbl_style}")
 
-    # Gate 14: All 8 figures embedded with 8 non-bold italic keep_together captions, proper placement & zero consecutive figures
+    # Gate 14: every figure named in SKILL.md's figure table is embedded, with a
+    # non-bold italic keep_together caption, proper placement and zero consecutive
+    # figures. The expected set is read from the standard rather than hardcoded, so
+    # the gate and the blueprint cannot drift apart.
+    fig_manifest = [
+        (int(n), fn)
+        for n, fn in re.findall(
+            r"\|\s*\*\*그림\s*(\d)\*\*\s*\|\s*`([^`]+\.png)`\s*\|",
+            SKILL_MD.read_text(encoding="utf-8"),
+        )
+    ]
+    expected_figs = [n for n, _ in fig_manifest]
+    absent_figs = [fn for _, fn in fig_manifest if not (FIG_DIR / fn).exists()]
     fig_cap_paras = [p for p in paras if re.match(r"^그림\s*\d+\.", p.text.strip())]
     bold_fig_caps = [p.text[:25] for p in fig_cap_paras if any(r.bold for r in p.runs if r.text.strip())]
     split_fig_caps = [p.text[:10] for p in fig_cap_paras if p.paragraph_format.keep_together is not True]
     short_caps = [p.text[:25] for p in fig_cap_paras if len(p.text.strip()) < 55]
-    missing_fig_nums = [f"그림 {n}." for n in range(1, 9) if not any(p.text.strip().startswith(f"그림 {n}.") for p in fig_cap_paras)]
+    missing_fig_nums = [f"그림 {n}." for n in expected_figs if not any(p.text.strip().startswith(f"그림 {n}.") for p in fig_cap_paras)]
     cap_idxs = [i for i, p in enumerate(paras) if re.match(r"^그림\s*\d+\.", p.text.strip())]
     consec_figs = []
     for a_i, b_i in zip(cap_idxs, cap_idxs[1:]):
@@ -403,10 +432,16 @@ def main():
     sec2_idx = next((i for i, p in enumerate(paras) if p.text.strip().startswith("2. ")), None)
     fig1_idx = next((i for i, p in enumerate(paras) if p.text.strip().startswith("그림 1.")), None)
     fig1_misplaced = (sec2_idx is not None and fig1_idx is not None and fig1_idx < sec2_idx)
-    ok14 = (len(doc.inline_shapes) == 8 and len(fig_cap_paras) == 8 and not bold_fig_caps
-            and not split_fig_caps and not short_caps and not missing_fig_nums and not consec_figs and not fig1_misplaced)
-    gate(14, "All 8 figures embedded with non-bold italic keep_together captions & connecting prose",
-         ok14, f"imgs={len(doc.inline_shapes)}, caps={len(fig_cap_paras)}, bold={bold_fig_caps}, split_cap={split_fig_caps}, short={short_caps}, consec={consec_figs}, fig1_before_sec2={fig1_misplaced}")
+    ok14 = (len(doc.inline_shapes) == len(fig_manifest) and len(fig_cap_paras) == len(fig_manifest)
+            and not bold_fig_caps and not split_fig_caps and not short_caps
+            and not missing_fig_nums and not consec_figs and not fig1_misplaced)
+    gate(14, "Every SKILL.md figure embedded with non-bold italic keep_together captions & connecting prose",
+         ok14,
+         f"imgs={len(doc.inline_shapes)}/{len(fig_manifest)}, caps={len(fig_cap_paras)}, "
+         f"absent_file={absent_figs}, bold={bold_fig_caps}, split_cap={split_fig_caps}, "
+         f"short={short_caps}, consec={consec_figs}, fig1_before_sec2={fig1_misplaced}",
+         env_reason=(f"declared figure files not produced on this host: {absent_figs}"
+                     if absent_figs else ""))
 
     # Gate 15: Key technical terms defined at first use (without textbook filler definitions for HoF/HOMO/LUMO)
     req_defs = ["몬테카를로 트리 탐색", "시그마트로피 자리옮김", "빔 서치", "적용 범위", "CPK", "Brønsted", "4-(dimethylamino)butanal"]
@@ -519,9 +554,15 @@ def main():
     out24 = (r24.stdout or r24.stderr or "").strip().splitlines()
     gate(24, "verify_skill_lock.py PASS (SKILL.md이 잠금값과 일치)",
          r24.returncode == 0, out24[-1] if out24 else "")
-    print(f"\nSUMMARY: {len(passes)}/24 PASSED, {len(failures)} FAILED")
+    print(f"\nSUMMARY: {len(passes)}/24 PASSED, {len(failures)} FAILED, {len(env_blocked)} ENV-BLOCKED")
+    for item in env_blocked:
+        print(f"  {item}")
     if failures:
         print("ACTION REQUIRED: Fix EVERY failed gate above, regenerate report/report.docx & report/report.pdf, and re-run audit_report_quality.py until 24/24 PASS.")
+        sys.exit(1)
+    if env_blocked:
+        print("ENVIRONMENT BLOCKED: the report itself is not at fault; a required artifact was not produced on this host.")
+        print("Restore or regenerate it (see docs/preservation.md), then re-run. This is not a passing state.")
         sys.exit(1)
     print("ALL 24 AUTOMATED GATES PASSED!")
 

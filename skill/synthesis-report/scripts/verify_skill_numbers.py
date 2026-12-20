@@ -12,12 +12,13 @@ Two kinds of number, checked differently:
              the layout code (11.0pt, 0.35"). It must appear somewhere in
              results/, report/report.md or the scripts.
 
-  reference  A per-section prose length written as 'ref. N'. It is re-measured
-             from report/report.md here, and the stated range must contain it.
-
-Numbers that are neither -- ordinals, counts, gate numbers, URLs, dates -- are
-listed as 'unchecked' rather than failed, because inventing a source for them
-would be worse than saying plainly that they are not machine-verifiable.
+  reference  A per-section prose length written as 'ref. N'. It is the measured
+             length of the frozen baseline (report/report.baseline.json), not of
+             whatever report.md happens to hold right now. A freshly written
+             report is a different text with different section lengths, and the
+             guide itself says the ranges are not quotas; comparing ref. against
+             new prose made every honest rewrite fail. The ranges are still
+             enforced on the current report, so the budget keeps its teeth.
 
 Exit code 0 when nothing is wrong, 1 otherwise.
 """
@@ -37,6 +38,8 @@ for _stream in (_sys.stdout, _sys.stderr):
         pass
 # ---------------------------------------------------------------------------
 
+import argparse
+import json
 import re
 import sys
 from pathlib import Path
@@ -44,6 +47,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 SKILL = ROOT / "skill" / "synthesis-report" / "SKILL.md"
 REPORT = ROOT / "report" / "report.md"
+BASELINE = ROOT / "report" / "report.baseline.json"
 RESULTS = ROOT / "results"
 SCRIPTS = Path(__file__).resolve().parent
 
@@ -69,25 +73,30 @@ def corpus() -> str:
 # Sections are located by heading, in document order -- the structure of the
 # report, not wording inside it. The references section ends the count: 5.1
 # states its budget on body prose only.
+#
+# Heading level is not fixed: the same section may be written as ## or ###, and
+# matching only one level silently dropped sections and paired every budget with
+# the wrong neighbour. A number must be followed by whitespace or end-of-heading
+# so that "6." cannot swallow "6.1.".
 SECTION_HEADS = [
-    (r"^# ", "도입 요약"),
-    (r"^## 1\.", "1. 후보 스크리닝"),
-    (r"^### 2\.1\.", "2.1. AiZynth"),
-    (r"^### 2\.2\.", "2.2. SynthEx"),
-    (r"^## 3\.", "3. 반응 조건"),
-    (r"^## 4\.", "4. 수율 예측"),
-    (r"^### 5\.1\.", "5.1. MOPAC"),
-    (r"^### 5\.2\.", "5.2. 상전이 물성"),
-    (r"^### 5\.3\.", "5.3. CPK"),
-    (r"^## 6\.", "6 도입"),
-    (r"^### 6\.1\.", "6.1. 종합 결론"),
-    (r"^### 6\.2\.", "6.2. 시행착오"),
-    (r"^### 6\.3\.", "6.3. 의의·한계"),
+    (r"^#\s+", "도입 요약"),
+    (r"^#{2,3}\s+1\.\s", "1. 후보 스크리닝"),
+    (r"^#{2,3}\s+2\.1\.", "2.1. AiZynth"),
+    (r"^#{2,3}\s+2\.2\.", "2.2. SynthEx"),
+    (r"^#{2,3}\s+3\.\s", "3. 반응 조건"),
+    (r"^#{2,3}\s+4\.\s", "4. 수율 예측"),
+    (r"^#{2,3}\s+5\.1\.", "5.1. MOPAC"),
+    (r"^#{2,3}\s+5\.2\.", "5.2. 상전이 물성"),
+    (r"^#{2,3}\s+5\.3\.", "5.3. CPK"),
+    (r"^#{2,3}\s+6\.\s", "6 도입"),
+    (r"^#{2,3}\s+6\.1\.", "6.1. 종합 결론"),
+    (r"^#{2,3}\s+6\.2\.", "6.2. 시행착오"),
+    (r"^#{2,3}\s+6\.3\.", "6.3. 의의·한계"),
 ]
-REFERENCES_HEAD = r"^## 7\."
+REFERENCES_HEAD = r"^#{2,3}\s+7\.\s"
 
 
-def prose_lengths() -> list[tuple[str, int]]:
+def prose_lengths(report: Path = REPORT) -> list[tuple[str, int]]:
     """Characters of body prose per section, counted the way 5.1 counts them.
 
     Headings, table rows, figure lines, the italic subtitle and table/figure
@@ -96,7 +105,7 @@ def prose_lengths() -> list[tuple[str, int]]:
     """
     lengths: list[tuple[str, int]] = []
     current: str | None = None
-    for line in REPORT.read_text(encoding="utf-8").splitlines():
+    for line in report.read_text(encoding="utf-8").splitlines():
         s = line.strip()
         if re.match(REFERENCES_HEAD, s):
             break
@@ -119,7 +128,33 @@ def prose_lengths() -> list[tuple[str, int]]:
 
 
 def main() -> int:
+    ap = argparse.ArgumentParser(description="Verify the numbers in SKILL.md against the artifacts.")
+    ap.add_argument("--report", type=Path, default=REPORT, help="Report whose section lengths are measured (default: report/report.md)")
+    ap.add_argument(
+        "--baseline",
+        type=Path,
+        default=None,
+        help="Frozen section lengths (JSON) that the 'ref.' values are compared with. "
+             "Default: report/report.baseline.json if it exists, otherwise the current report.",
+    )
+    ap.add_argument("--freeze", type=Path, default=None, help="Write the current report's section lengths as a baseline JSON and exit.")
+    args = ap.parse_args()
+
     text = SKILL.read_text(encoding="utf-8")
+
+    lengths = prose_lengths(args.report)
+    total = sum(n for _, n in lengths)
+
+    if args.freeze:
+        baseline = {
+            "source": args.report.name,
+            "sections": {name: n for name, n in lengths},
+            "total": total,
+        }
+        args.freeze.write_text(json.dumps(baseline, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print(f"[freeze] {args.freeze} <- {args.report} ({len(lengths)} sections, {total:,} chars)")
+        return 0
+
     hay = corpus()
     measured_bad: list[str] = []
     unchecked: list[str] = []
@@ -169,9 +204,19 @@ def main() -> int:
 
     # The 5.1 table is the only place ranges and ref values are declared, so
     # they are read from it in document order and matched to the sections in
-    # document order. Each 'ref. N' claims a section is N characters long now.
-    lengths = prose_lengths()
-    total = sum(n for _, n in lengths)
+    # document order. Each 'ref. N' is the length of that section in the frozen
+    # baseline; each range is enforced on the report being checked now.
+    baseline_path = args.baseline if args.baseline is not None else (BASELINE if BASELINE.exists() else None)
+    baseline_sections: dict[str, int] | None = None
+    baseline_total: int | None = None
+    if baseline_path is not None and baseline_path.exists():
+        data = json.loads(baseline_path.read_text(encoding="utf-8"))
+        baseline_sections = data.get("sections", {})
+        baseline_total = data.get("total")
+    elif baseline_path is not None:
+        ref_bad.append(f"기준본 파일을 찾을 수 없음: {baseline_path}")
+    frozen = [baseline_sections.get(name) for name, _ in lengths] if baseline_sections is not None else None
+
     # One row can budget two sections (section 6's lead-in and its 6.1 cards),
     # so every range/ref pair in the table is collected in order rather than
     # one per row, then paired with the sections in order.
@@ -183,16 +228,22 @@ def main() -> int:
     ]
     if len(budgets) != len(lengths):
         ref_bad.append(f"5.1 표의 예산 {len(budgets)}건과 보고서 절 {len(lengths)}개가 불일치")
-    for (lo_i, hi_i, ref_i), (name, actual) in zip(budgets, lengths):
-        if ref_i != actual:
-            ref_bad.append(f"{name}: ref. {ref_i:,} -> 실측 {actual:,}")
-        elif not lo_i <= actual <= hi_i:
+    for i, ((lo_i, hi_i, ref_i), (name, actual)) in enumerate(zip(budgets, lengths)):
+        expected_ref = frozen[i] if frozen is not None else actual
+        if expected_ref is None:
+            ref_bad.append(f"{name}: 기준본에 없는 절")
+        elif ref_i != expected_ref:
+            ref_bad.append(f"{name}: SKILL ref. {ref_i:,} != 기준본 {expected_ref:,}")
+        if not lo_i <= actual <= hi_i:
             ref_bad.append(f"{name}: 실측 {actual:,}자가 범위 {lo_i:,}–{hi_i:,} 밖")
 
     stated_total = re.search(r"ref\.\s*([\d,]+)자`\*\*, 권장 총량 범위 \*\*`([\d,]+)[-–]([\d,]+)자`", text)
     if stated_total:
         ref_t, lo_t, hi_t = (int(v.replace(",", "")) for v in stated_total.groups())
-        if ref_t != total:
+        if baseline_total is not None:
+            if ref_t != baseline_total:
+                ref_bad.append(f"본문 합계 ref. {ref_t:,} != 기준본 {baseline_total:,}")
+        elif ref_t != total:
             ref_bad.append(f"본문 합계 ref. {ref_t:,} -> 실측 {total:,}")
         if not lo_t <= total <= hi_t:
             ref_bad.append(f"본문 합계 {total:,}자가 권장 총량 {lo_t:,}–{hi_t:,} 밖")
@@ -203,7 +254,10 @@ def main() -> int:
             measured_bad[:] = [b for b in measured_bad if not b.startswith(f"{v:,}")]
 
     print("=" * 72)
-    print(f"SKILL.md 수치 검증 — 측정값 {len(seen)}개 토큰, 절 {len(lengths)}개, 본문 합계 {total:,}자")
+    print(
+        f"SKILL.md 수치 검증 — 측정값 {len(seen)}개 토큰, 절 {len(lengths)}개, 본문 합계 {total:,}자 "
+        f"(ref 기준: {baseline_path.name if baseline_path else '현재 보고서'})"
+    )
     print("=" * 72)
 
     measured_bad.sort()

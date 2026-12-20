@@ -1,6 +1,7 @@
 ﻿from pathlib import Path
 import io
 import json
+import sys
 import numpy as np
 from PIL import Image
 from rdkit import Chem
@@ -236,6 +237,25 @@ def build_fig3_mopac_energy():
     plt.close(fig)
 
 
+def _panel_status(panels, target):
+    """Report which Jmol panels are missing and whether a composite can be kept.
+
+    The panels are Jmol output, so a host without Jmol cannot rebuild them. The
+    composite PNG that was already assembled from them is still valid, and the
+    honest thing to do is keep it and say so -- not to fail silently and not to
+    pretend it was re-rendered. Returns 'rendered' (caller proceeds), 'kept'
+    (composite preserved) or 'missing' (nothing to fall back to).
+    """
+    absent = [fn for fn, _ in panels if not (MOPAC_DIR / fn).exists()]
+    if not absent:
+        return "render"
+    if target.exists():
+        print(f"[fig] {target.name}: KEPT (cached composite; Jmol panels absent: {', '.join(absent)})")
+        return "kept"
+    print(f"[fig] {target.name}: MISSING (Jmol panels absent: {', '.join(absent)}; no cached composite)")
+    return "missing"
+
+
 def build_fig5_3d_homo_lumo_1x4():
     """Compact 1x4 single-row 3D HOMO/LUMO comparison."""
     panels = [
@@ -244,8 +264,9 @@ def build_fig5_3d_homo_lumo_1x4():
         ("sumatriptan_homo_clean.png", "(c) 수마트립탄\nHOMO (-8.610 eV)"),
         ("sumatriptan_lumo_clean.png", "(d) 수마트립탄\nLUMO (-0.473 eV)"),
     ]
-    if not all((MOPAC_DIR / fn).exists() for fn, _ in panels):
-        return False
+    status = _panel_status(panels, OUT / "fig5_sumatriptan_homo_lumo.png")
+    if status != "render":
+        return status
 
     fig, axes = plt.subplots(1, 4, figsize=(7.6, 2.25), dpi=300, facecolor="white")
     for ax, (fn, title) in zip(axes, panels):
@@ -262,7 +283,7 @@ def build_fig5_3d_homo_lumo_1x4():
     fig.tight_layout(pad=0.45, w_pad=0.45)
     fig.savefig(OUT / "fig5_sumatriptan_homo_lumo.png", dpi=300, bbox_inches="tight", facecolor="white")
     plt.close(fig)
-    return True
+    return "rendered"
 
 
 def build_fig4_bp_mp_phase():
@@ -321,8 +342,9 @@ def build_fig6_3d_cpk():
         ("reactant2_cpk_best.png", "(b) aryl hydrazine 친핵체"),
         ("sumatriptan_cpk_best.png", "(c) 수마트립탄 (생성물)"),
     ]
-    if not all((MOPAC_DIR / fn).exists() for fn, _ in panels):
-        return False
+    status = _panel_status(panels, OUT / "fig6_3d_cpk_accessibility.png")
+    if status != "render":
+        return status
 
     fig, axes = plt.subplots(1, 3, figsize=(7.4, 2.55), dpi=300)
     for ax, (fn, title) in zip(axes, panels):
@@ -339,14 +361,22 @@ def build_fig6_3d_cpk():
     fig.tight_layout(pad=0.5, w_pad=0.6)
     fig.savefig(OUT / "fig6_3d_cpk_accessibility.png", dpi=300, bbox_inches="tight", facecolor="white")
     plt.close(fig)
-    return True
+    return "rendered"
 
 
 if __name__ == "__main__":
     build_fig0_all_routes_2x3()
     build_fig2_conditions_compact()
     build_fig3_mopac_energy()
-    ok5 = build_fig5_3d_homo_lumo_1x4()
+    status5 = build_fig5_3d_homo_lumo_1x4()
     build_fig4_bp_mp_phase()
-    ok6 = build_fig6_3d_cpk()
-    print(f"Rendered fig0, fig2, fig3, fig4, fig5={ok5}, fig6={ok6} into {OUT}")
+    status6 = build_fig6_3d_cpk()
+    print(
+        f"Rendered fig0, fig2, fig3, fig4 into {OUT}; "
+        f"fig5={status5}, fig6={status6} (rendered | kept | missing)"
+    )
+    # A composite that is neither re-rendered nor kept means report/figures is
+    # now short of a required figure. Say it with an exit code so the caller's
+    # subprocess check fails instead of logging a false success.
+    if "missing" in (status5, status6):
+        sys.exit(1)

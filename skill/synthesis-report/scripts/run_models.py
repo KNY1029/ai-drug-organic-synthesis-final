@@ -53,6 +53,15 @@ SCRIPTS_DIR = Path(__file__).resolve().parent
 YIELD_MEAN = 32.70961316731369
 YIELD_STD = 27.162499161167496
 
+# Jmol panels rendered from raw/mopac/*.mgf. Kept in the snapshot on purpose:
+# fig5/fig6 are assembled from them, so a host without Jmol can still rebuild
+# both figures. See docs/preservation.md.
+JMOL_PANELS = [
+    "hydrazine_homo_clean.png", "aldehyde_lumo_clean.png",
+    "sumatriptan_homo_clean.png", "sumatriptan_lumo_clean.png",
+    "reactant1_cpk_best.png", "reactant2_cpk_best.png", "sumatriptan_cpk_best.png",
+]
+
 
 def _conda_roots() -> list[Path]:
     roots: list[Path] = []
@@ -263,6 +272,7 @@ def discover_tools() -> dict[str, dict]:
     java_bin = shutil.which("java")
     jmol_jar = _find_first(
         [
+            "vendor/jmol/Jmol.jar",
             "Jmol.jar",
             "../software/Jmol-16.4.23-classroom-Windows-x64/Jmol-classroom/Jmol.jar",
             "software/Jmol-16.4.23-classroom-Windows-x64/Jmol-classroom/Jmol.jar",
@@ -274,7 +284,7 @@ def discover_tools() -> dict[str, dict]:
         "available": bool(java_bin and jmol_jar),
         "java": java_bin,
         "jar": str(jmol_jar) if jmol_jar else None,
-        "detail": f"java={java_bin}, jar={jmol_jar}" if (java_bin and jmol_jar) else "java or Jmol.jar not found (will keep 3D PNGs)",
+        "detail": f"java={java_bin}, jar={jmol_jar}" if (java_bin and jmol_jar) else "java or Jmol.jar not found (no 3D panels; fig5/fig6 kept from snapshot)",
     }
 
     # 9. Auxiliary 3: RDKit + Matplotlib figure environment
@@ -308,6 +318,22 @@ def print_probe_table(tools: dict[str, dict], res_dir: Path) -> None:
     print("-" * 86)
     has_cached = (raw_dir / "route_reactions.json").exists() and (raw_dir / "askcos_raw.json").exists()
     print(f"Preserved raw snapshot status: {'COMPLETE' if has_cached else 'INCOMPLETE/EMPTY'} ({raw_dir})")
+    # A cached snapshot is not enough for fig5/fig6: those are assembled from
+    # Jmol panel PNGs, so their presence is what decides whether the 3D figures
+    # can be rebuilt without Jmol. Saying 'cached fallback' without this check
+    # is what let an earlier run look reproducible and then fail at Gate 14.
+    mopac_dir = raw_dir / "mopac"
+    panels_present = [fn for fn in JMOL_PANELS if (mopac_dir / fn).exists()]
+    if tools["Jmol_3D"]["available"]:
+        fig56_state = "RENDERABLE (Jmol available)"
+    elif len(panels_present) == len(JMOL_PANELS):
+        fig56_state = "REBUILDABLE (Jmol absent, but all 7 3D panels preserved)"
+    else:
+        fig56_state = (
+            f"NOT-REPRODUCIBLE (Jmol absent; panels {len(panels_present)}/{len(JMOL_PANELS)} "
+            "-> fig5/fig6 can only be kept from a snapshot)"
+        )
+    print(f"Figure 5/6 (3D) status: {fig56_state}")
     print("Estimated wall-clock time (parallel): ~60-90s local tools (+6-10 min only if --include-synthex-llm)")
     print("=" * 86)
 
@@ -574,13 +600,13 @@ def _run_postprocessing_and_figures(tools: dict, res_dir: Path, rerun_jmol: bool
     logs: list[str] = []
     mop_dir = res_dir / "raw" / "mopac"
 
-    # Optional Jmol 3D rendering before render_supporting_figures.py
+    # Optional Jmol 3D rendering before render_supporting_figures.py.
+    # The panels are Jmol output, and they are the only way fig5/fig6 can be
+    # reassembled later, so they are kept rather than deleted. Dropping them
+    # is what made an earlier reproduction run unable to rebuild either figure
+    # even though the .spt scripts and .mgf geometries were still in the repo.
     jmol = tools["Jmol_3D"]
-    temp_jmol_pngs = [
-        "hydrazine_homo_clean.png", "aldehyde_lumo_clean.png",
-        "sumatriptan_homo_clean.png", "sumatriptan_lumo_clean.png",
-        "reactant1_cpk_best.png", "reactant2_cpk_best.png", "sumatriptan_cpk_best.png",
-    ]
+    panels_ready = all((mop_dir / fn).exists() for fn in JMOL_PANELS) if mop_dir.exists() else False
     if rerun_jmol and jmol["available"] and mop_dir.exists():
         try:
             for spt in ("render_all_mo_clean.spt", "render_cpk_best.spt"):
@@ -593,8 +619,13 @@ def _run_postprocessing_and_figures(tools: dict, res_dir: Path, rerun_jmol: bool
             logs.append("Jmol_3D         : EXECUTED (3D HOMO/LUMO & CPK panels rendered headlessly)")
         except Exception as exc:
             logs.append(f"Jmol_3D         : FALLBACK ({exc} -> kept existing 3D PNGs)")
+    elif rerun_jmol and panels_ready:
+        logs.append("Jmol_3D         : CACHED (Jmol unavailable; panels preserved -> fig5/fig6 rebuildable)")
     elif rerun_jmol:
-        logs.append("Jmol_3D         : FALLBACK (Jmol unavailable -> kept existing fig5 & fig6 PNGs)")
+        logs.append(
+            "Jmol_3D         : NOT-REPRODUCIBLE "
+            "(Jmol unavailable and 3D panels absent -> fig5/fig6 can only be kept from a snapshot)"
+        )
 
     # Deterministic table rebuild (standard library)
     subprocess.run([sys.executable, str(SCRIPTS_DIR / "build_analysis.py")], cwd=str(ROOT), check=True)
@@ -610,13 +641,27 @@ def _run_postprocessing_and_figures(tools: dict, res_dir: Path, rerun_jmol: bool
         ):
             if script.exists():
                 subprocess.run([fig_py, str(script)], cwd=str(ROOT), check=True)
-        logs.append("RDKit_Figures   : EXECUTED (8 publication 300-DPI PNG figures refreshed)")
+        expected_figs = [
+            "fig0_sumatriptan_all_routes.png", "fig1_sumatriptan_route.png",
+            "fig1b_sumatriptan_mechanism.png", "fig2_conditions_structures.png",
+            "fig3_mopac_energy_profile.png", "fig4_bp_mp_phase_chart.png",
+            "fig5_sumatriptan_homo_lumo.png", "fig6_3d_cpk_accessibility.png",
+        ]
+        fig_dir = ROOT / "report" / "figures"
+        absent = [fn for fn in expected_figs if not (fig_dir / fn).exists()]
+        if absent:
+            logs.append(f"RDKit_Figures   : PARTIAL (missing={absent})")
+        else:
+            rebuilt = sum(1 for fn in expected_figs if fn.startswith(("fig0", "fig1", "fig2", "fig3", "fig4")))
+            logs.append(
+                f"RDKit_Figures   : EXECUTED (8 PNGs present; {rebuilt} re-rendered, "
+                f"{len(expected_figs) - rebuilt} kept from snapshot)"
+            )
     else:
         logs.append("RDKit_Figures   : FALLBACK (RDKit env unavailable -> kept existing report/figures/*.png)")
 
-    # Clean up temporary intermediate Jmol PNGs inside raw/mopac/
-    for fn in temp_jmol_pngs:
-        (mop_dir / fn).unlink(missing_ok=True)
+    # Jmol panels are kept on purpose: they are the only reusable input for
+    # fig5/fig6 and cost a few hundred KB. See docs/preservation.md.
     return logs
 
 

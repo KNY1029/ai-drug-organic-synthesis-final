@@ -271,6 +271,38 @@ def add_markdown_table(doc: Document, table_lines: list[str], table_font_pt: flo
             )
 
 
+def _warn_layout_traps(lines: list[str]) -> list[str]:
+    """Name markdown that will not render the way the standard describes.
+
+    Two shapes look right in markdown and come out wrong in the DOCX without
+    any error: a figure caption written as its own paragraph (rendered as 11pt
+    body text instead of the 8.6pt italic keep_together caption, so Gate 14
+    fails), and a bullet whose lead-in is not bold or not separated the way the
+    card rule expects (never becomes an indented card, so Gate 16 counts zero).
+    Both wastes a review round guessing. Warnings only: the caller still builds.
+    """
+    traps: list[str] = []
+    for no, raw in enumerate(lines, 1):
+        s = raw.strip()
+        if re.match(r"^(그림|Figure)\s*\d+\.", s) and not s.startswith("!["):
+            traps.append(
+                f"  line {no}: caption written as its own paragraph -> renders as 11pt body text, "
+                "not an 8.6pt keep_together caption. Use ![그림 N. ...](figures/file.png){width=...}"
+            )
+        elif s.startswith(("- ", "* ", "• ")) and "**" in s and not re.match(
+            r"^[-*•]\s+\*\*(.+?)\*\*(\s*[:：.]\s*)(.+)$", s
+        ):
+            traps.append(
+                f"  line {no}: bullet with bold text is not a card -> '{s[:50]}...' "
+                "must read '- **Lead**: body' to get the indented card layout"
+            )
+    if traps:
+        print(f"[md_to_docx] {len(traps)} layout warning(s):")
+        for t in traps:
+            print(t)
+    return traps
+
+
 def convert(md_path: Path, docx_path: Path, body_size: float = 11.0, table_size: float = 8.5):
     doc = Document()
     normal = doc.styles["Normal"]
@@ -295,6 +327,7 @@ def convert(md_path: Path, docx_path: Path, body_size: float = 11.0, table_size:
     add_footer(doc)
 
     lines = md_path.read_text(encoding="utf-8").splitlines()
+    _warn_layout_traps(lines)
     base_dir = md_path.parent
     i = 0
     seen_title = False
