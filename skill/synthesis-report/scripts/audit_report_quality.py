@@ -86,7 +86,7 @@ def main():
     args = ap.parse_args()
     if args.selftest:
         sys.exit(selftest())
-    # Gate 01: report/report.docx exists
+    # Gate 01: report/report.docx exists and carries the page-number footer
     gate(1, "report/report.docx exists", REPORT_DOCX.exists(), str(REPORT_DOCX))
     if not REPORT_DOCX.exists():
         print(f"\nSUMMARY: {len(passes)}/20 PASSED, {len(failures)} FAILED")
@@ -147,9 +147,22 @@ def main():
          ext_lit.exists() and not missing_comp and not missing_urls,
          f"ext_lit={ext_lit.exists()}, missing_skills={missing_comp}, missing_urls={missing_urls}")
 
-    # Gate 04: Normal style explicitly 11.0pt
+    # Gate 04: Normal style explicitly 11.0pt and a dynamic PAGE-number footer on every section
     n_pt = doc.styles["Normal"].font.size.pt if doc.styles["Normal"].font.size else None
-    gate(4, "Normal style explicitly set to 11.0pt", n_pt == 11.0, f"actual={n_pt}pt")
+    # A literal typed number would freeze on one value, so require the PAGE field itself.
+    footers = [s.footer for s in doc.sections]
+    # Word writes the field either inline (<w:fldSimple w:instr="PAGE"/>) or as a
+    # begin/instrText/end run triple, so accept both spellings.
+    no_page_field = []
+    for i, f in enumerate(footers):
+        xml = f._element.xml if f._element is not None else ""
+        has_field = ('w:instr="PAGE"' in xml) or ("instrText" in xml and "PAGE" in xml)
+        if not has_field:
+            no_page_field.append(i)
+    footer_blank = [i for i, f in enumerate(footers) if not any(p.text.strip() for p in f.paragraphs)]
+    gate(4, "Normal style 11.0pt & dynamic PAGE-number footer in every section",
+         n_pt == 11.0 and not no_page_field and not footer_blank,
+         f"actual={n_pt}pt, sections={len(footers)}, no_page_field={no_page_field}, blank={footer_blank}")
 
     # Gate 05: All narrative body & card runs explicitly 11.0pt (and zero bold inside normal narrative paragraphs)
     ref_start = next((i for i, p in enumerate(paras) if p.text.strip().startswith("7. 참고문헌")), len(paras))
