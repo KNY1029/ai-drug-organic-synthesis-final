@@ -23,8 +23,6 @@
 | `skill/{docx,humanizer,scientific-visualization,scientific-writing}/` | 저장소 내장 단계별 동반 스킬 4종 | 시각화·학술 글쓰기·문체 다듬기·DOCX 조판 표준 번들 |
 | `results/sumatriptan/` | 원본 모델 출력, 파생 요약표, 문헌 원장 및 시행착오 기록 | `input.json`, `summary.json`, `tables/*.csv`, `external_literature_evidence.csv`, `step_notes.md`, `attempt_log.md`, `render_supporting_figures.py`, `raw/` (6개 모델 원본, `mopac/`, `bp_mp_state_analysis.json`, `candidate_screening.json`, `model_versions.json`) |
 | `report/` | 최종 한국어 합성 보고서 및 300-DPI 그림 8종 | `report.md`, `report.docx`, `report.pdf`, `figures/` (`fig0` 다중 경로 비교, `fig1` 전체 경로도, `fig1b` 확대 메커니즘, `fig2` 조건·구조, `fig3` MOPAC 에너지, `fig4` BP/MP 상태도, `fig5` 2×2 HOMO/LUMO, `fig6` 3D CPK) |
-| `docs/` | 과제 체크리스트 및 인수인계 기록 | `ai-drug-organic-synthesis_체크리스트.md`, `ai-drug-organic-synthesis_인수인계.md` |
-| `기말고사_공지_원문.md` / `.docx` | LMS 공식 기말 프로젝트 공지 원문 | 배점 및 필수 요구사항 기준 |
 
 ---
 

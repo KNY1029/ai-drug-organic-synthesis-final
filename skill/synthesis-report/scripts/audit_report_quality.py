@@ -81,15 +81,25 @@ def main():
             missing_assets.append(extra)
     gate(2, "All raw JSONs, 6 summary CSVs, attempt_log, and 8 PNG figures exist", not missing_assets, f"missing={missing_assets}")
 
-    # Gate 03: Consolidated external literature CSV & 4 bundled companion skills exist
+    # Gate 03: Consolidated external literature CSV, 4 bundled companion skills, & 6 model URLs in SKILL.md
     ext_lit = RES_DIR / "external_literature_evidence.csv"
     companion_skills = [
         ROOT / "skill" / s / "SKILL.md"
         for s in ("docx", "humanizer", "scientific-visualization", "scientific-writing")
     ]
     missing_comp = [str(p.parent.name) for p in companion_skills if not p.exists()]
-    gate(3, "Consolidated external_literature_evidence.csv & 4 companion skills exist",
-         ext_lit.exists() and not missing_comp, f"ext_lit={ext_lit.exists()}, missing_skills={missing_comp}")
+    req_model_urls = [
+        "https://github.com/MolecularAI/aizynthfinder",
+        "https://github.com/schwallergroup/synthex/tree/submission",
+        "https://gitlab.com/mlpds_mit/askcosv2/context_recommender",
+        "https://github.com/wangxr0526/Parrot",
+        "https://github.com/rxn4chemistry/rxn_yields",
+        "https://github.com/reymond-group/drfp",
+    ]
+    missing_urls = [u for u in req_model_urls if u not in skill_text]
+    gate(3, "external_literature_evidence.csv, 4 companion skills & 6 model URLs in SKILL.md",
+         ext_lit.exists() and not missing_comp and not missing_urls,
+         f"ext_lit={ext_lit.exists()}, missing_skills={missing_comp}, missing_urls={missing_urls}")
 
     # Gate 04: Normal style explicitly 11.0pt
     n_pt = doc.styles["Normal"].font.size.pt if doc.styles["Normal"].font.size else None

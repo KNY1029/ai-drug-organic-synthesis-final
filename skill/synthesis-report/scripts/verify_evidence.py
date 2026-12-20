@@ -10,6 +10,7 @@ the archived files in results/sumatriptan/.
 """
 import csv
 import json
+import re
 import sys
 from pathlib import Path
 from docx import Document
@@ -65,6 +66,10 @@ def main() -> int:
         errors.append("Duplicate definition: define enehydrazine tautomerization ('-NH-N=CH-CH₂-' -> '-NH-NH-CH=CH-') only ONCE, do not repeat verbatim in both Sec 2.1 and Sec 3")
     if "<<" in tables_txt or "< bp" in tables_txt or "< 반응온도" in tables_txt:
         errors.append("Shorthand inequality ('<<', '< bp', '< 반응온도') in Table 6; write natural Korean descriptions instead")
+    if re.search(r"\b(?:bp|mp)\s*[-+]?\d", full_txt):
+        errors.append("English shorthand 'bp'/'mp' mixed with Korean in Section 5.2 / Table 6; use Korean '끓는점'/'녹는점' consistently")
+    if "[3,3]-시그마트로피 자리옮김이란" in prose:
+        errors.append("Post-hoc trailing definition '[3,3]-시그마트로피 자리옮김이란...'; define '[3,3]-시그마트로피 자리옮김' inline in parentheses right at its first occurrence")
     if "34.91%" in tables_txt or "28.67%" in tables_txt:
         errors.append("Redundant '%' inside Table 4 cells ('34.91%', '28.67%') when column header already specifies '(%)'; write '34.91' and '28.67'")
     # 2. SynthEx semantic checks (both unconstrained 42-call failure & 2-step exocyclic RouteJSON)
