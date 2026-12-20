@@ -148,12 +148,28 @@ def main() -> int:
                 f"{num}  (in `{token}`)"
             )
 
+    ref_bad: list[str] = []
+
+    # Section 5.1 is the only place a prose budget may live. Section 6.3 used
+    # to restate them per slot and drifted until the two disagreed for seven
+    # sections at once, which 8.1 warns is how a model learns to ignore the
+    # guide. The title row is exempt: 5.1 does not budget the title block.
+    body = text[text.index("## 6.3.") :]
+    body = body[: body.index("\n## ", 1)] if "\n## " in body[1:] else body
+    duplicated = [
+        row.strip("|").split("|")[0].strip().strip("*")[:40]
+        for row in body.splitlines()
+        if row.startswith("|") and row.count("|") >= 3 and "---" not in row
+        and re.search(r"[\d,]+\s*[-–]\s*[\d,]+자", row.strip("|").split("|")[1])
+    ]
+    if duplicated:
+        ref_bad.append(f"6.3 표가 분량을 다시 적고 있음 (5.1절에서만 관리): {duplicated}")
+
     # The 5.1 table is the only place ranges and ref values are declared, so
     # they are read from it in document order and matched to the sections in
     # document order. Each 'ref. N' claims a section is N characters long now.
     lengths = prose_lengths()
     total = sum(n for _, n in lengths)
-    ref_bad: list[str] = []
     # One row can budget two sections (section 6's lead-in and its 6.1 cards),
     # so every range/ref pair in the table is collected in order rather than
     # one per row, then paired with the sections in order.
