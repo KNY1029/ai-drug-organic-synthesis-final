@@ -60,7 +60,7 @@
 > 2. Inspect `results/sumatriptan/raw/*`, `results/sumatriptan/tables/table_*.csv`, `results/sumatriptan/external_literature_evidence.csv`, `results/sumatriptan/step_notes.md`, and `results/sumatriptan/attempt_log.md`.
 > 3. Author a fresh, complete Korean synthesis report for Sumatriptan from scratch in `report/report.md` (do NOT copy saved prose verbatim, and do NOT modify any validation scripts).
 > 4. Compile `python skill/synthesis-report/scripts/md_to_docx_shared.py report/report.md report/report.docx`.
-> 5. Execute all three mandatory verification-and-repair rounds in `SKILL.md` Section 7.2 until `python skill/synthesis-report/scripts/audit_report_quality.py` prints `SUMMARY: 20/20 PASSED, 0 FAILED`, confirm rendered page count, and complete the 15-item reviewer pass.
+> 5. Execute all three mandatory verification-and-repair rounds in `SKILL.md` Section 7.2 until `python skill/synthesis-report/scripts/audit_report_quality.py` prints `SUMMARY: 21/21 PASSED, 0 FAILED`, confirm rendered page count, and complete the 15-item reviewer pass.
 >
 > Do not fabricate numbers, SMILES, citations, DOIs, or unverified yields. The 20-page cap applies to the submitted report (`16 pages` at `11pt`); a reproduction is not penalized solely for exceeding it."
 
@@ -73,7 +73,7 @@ python skill/synthesis-report/scripts/run_models.py --check
 # 1) 실행 모드 선택 (--ask: 대화형 질문 / --rerun: 감지 도구 병렬 재실행 / --use-cached: 보존 스냅샷 사용)
 python skill/synthesis-report/scripts/run_models.py --ask
 
-# 2) 학술지 스타일 DOCX 컴파일 및 20개 자동 품질 게이트(수치·인용 실재성·PDF 쪽수 포함) 검증
+# 2) 학술지 스타일 DOCX 컴파일 및 21개 자동 품질 게이트(수치·인용 실재성·PDF 쪽수·쪽번호 바닥글 포함) 검증
 python skill/synthesis-report/scripts/md_to_docx_shared.py report/report.md report/report.docx
 python skill/synthesis-report/scripts/audit_report_quality.py
 python skill/synthesis-report/scripts/audit_report_quality.py --selftest

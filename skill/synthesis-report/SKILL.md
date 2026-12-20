@@ -45,7 +45,7 @@ context_window: max
 | **3. 과학적 서술 구성** | `skill/scientific-writing/SKILL.md` | **짧은 도입(1~2문장) → 그림/표 → 핵심 해석 및 한계** 순서 준수; 각 그림·표 옆에 해석 경계를 한 번씩 명확히 적고 6.1절에서 연구 의의와 구조적 한계를 종합; 외래 특허·논문·편람 주장 옆에 `external_literature_evidence.csv` 기반 `(저자, 연도)` 인용 표기; 1~5절에 초기 초안·코드 패치 이력 유출 금지. |
 | **4. 문체 다듬기 (Humanizer)** | `skill/humanizer/SKILL.md` | AI 특유의 기계적 문체 제거: 반복적인 `"A가 아니라 B다"` 부정 대비 구문(전체 2회 이하), 과장 수식어(`100%`, `완벽한`, `입증된`), 수동적 면책 상투어(`"참고용입니다"`), 본문 내 화살표 체인(`->`, `→`), LaTeX 잔재(`$...$`) 제거; 학부 전공생이 바로 이해할 수 있는 명확한 한국어 평서문(`~다`) 유지. |
 | **5. 학술 DOCX 조판** | `skill/docx/SKILL.md` | `Normal` 스타일과 모든 본문/카드 run에 `11.0pt`(`Calibri` + `Malgun Gothic`) 명시; `0.65"` 여백, `#1A1A1A`/`#2D3748` 차콜 제목, `#E8EAED` 헤더 + `#FFFFFF` 순백 본문 3선(booktabs) 표(`<= 6열`, `8.5pt`, 세로선·줄무늬 금지, 첫 열만 굵게), 모든 표 행에 `w:cantSplit`, 헤더 `w:tblHeader`, 명시적 셀 여백(`w:tcMar`), 수동 페이지 나누기 금지, 중앙 쪽번호 바닥글. |
-| **6. 자동 검증 및 심사 루프** | *(내장 게이트 — 7.2절)* | `python skill/synthesis-report/scripts/audit_report_quality.py` 실행(`verify_evidence.py`, `verify_citations.py` 인용 31건 실재 확인, `check_numbers.py` 미일치 0건, 자동 PDF 변환 및 쪽수 `<= 20쪽` 포함 **20/20 전 항목 PASS**) 후 15항목 적대적 심사자 자체 점검 및 전문 통독 완료. |
+| **6. 자동 검증 및 심사 루프** | *(내장 게이트 — 7.2절)* | `python skill/synthesis-report/scripts/audit_report_quality.py` 실행(`verify_evidence.py`, `verify_citations.py` 인용 31건 실재 확인, `check_numbers.py` 미일치 0건, 자동 PDF 변환 및 쪽수 `<= 20쪽` 포함 **21/21 전 항목 PASS**) 후 15항목 적대적 심사자 자체 점검 및 전문 통독 완료. |
 
 ---
 
@@ -178,7 +178,7 @@ Solar Pro 4가 한 절을 통째로 한 문단에 몰아 쓰거나 절 끝의 �
 | 문서 요소 | 글꼴, 크기 및 스타일 | 색상 (Hex) | 정렬 및 들여쓰기 | 문단 간격 및 줄간격 | 테두리 / 음영 / 페이지네이션 XML |
 |---|---|---|---|---|---|
 | **페이지 설정** | Letter (`8.5" × 11"`), 사방 여백 `0.65"` (본문 폭 `7.20"`) | — | — | 바닥글 거리 `0.35"` | 수동 페이지 나누기(`add_page_break`) 절대 금지 |
-| **바닥글(쪽번호)** | `8.0pt`, 과목·물질 표기 + 가운데 쪽번호 | `#4B5563` | **가운데 정렬** | 바닥글 거리 `0.35"` | **쪽번호는 반드시 워드 `PAGE` 필드**(`<w:fldSimple w:instr="PAGE"/>`)로 넣고 숫자를 직접 타이핑하지 않는다 — 타이핑하면 쪽이 늘어나도 값이 고정된다. 모든 구역(section)에 존재해야 하며 `Gate 04`가 필드 유무까지 검사한다. |
+| **바닥글(쪽번호)** | `8.0pt`, 과목·물질 표기 + 가운데 쪽번호 | `#4B5563` | **가운데 정렬** | 바닥글 거리 `0.35"` | **쪽번호는 반드시 워드 `PAGE` 필드**(`<w:fldSimple w:instr="PAGE"/>`)로 넣고 숫자를 직접 타이핑하지 않는다 — 타이핑하면 쪽이 늘어나도 값이 고정된다. 모든 구역(section)에 존재해야 하며 `Gate 21`이 필드 유무까지 검사한다. |
 | **Normal 기본 스타일** | `Calibri` + `Malgun Gothic` `11.0pt` 명시 | `#1A1A1A` | 왼쪽 정렬 | `line_spacing = 1.12` | `Normal` 글자 크기를 `None`으로 두지 않음 |
 | **보고서 제목 (`# `)** | `15.5pt` **굵게(Bold)** | `#1A1A1A` | **가운데 정렬** | `before=0pt`, `after=2pt` | 간결한 단일 명사구, `keep_with_next=True` |
 | **보고서 부제 (`*...*`)** | `10.5pt` *기울임(Italic)* (굵게 금지) | `#2D3748` | **가운데 정렬** | `before=0pt`, `after=6pt` | 6종 모델·보조 검증 범위 및 CAS·분자량 요약 |
@@ -310,7 +310,7 @@ Solar Pro 4는 `results/sumatriptan/`의 데이터와 `report/figures/`의 그�
 **절대 규칙 — 1차 초안 직후 작업을 종료하지 않는다.** `report/report.docx` 생성 후 반드시 아래 3라운드를 순서대로 모두 통과해야 한다. 어느 라운드에서든 결함이 1건이라도 발견되면 원인이 된 스크립트나 `report/report.md`를 수정하고 `report/report.docx`(및 `report/report.pdf`)를 재생성한 뒤 **반드시 라운드 1부터 다시 시작**한다.
 
 **진전 규율 및 6단계 에스컬레이션 사다리 (무한 반복과 조기 포기를 동시에 차단)**:
-- 수리 사이클 횟수 자체에는 상한이 없다 — 루프는 지쳤을 때가 아니라 **`20/20 PASS`가 뜰 때** 종료된다.
+- 수리 사이클 횟수 자체에는 상한이 없다 — 루프는 지쳤을 때가 아니라 **`21/21 PASS`가 뜰 때** 종료된다.
 - 단, **실패한 동일한 시도를 그대로 반복하는 것은 금지**한다. 직전 사이클과 실패 게이트 목록 및 미해결 심사 항목이 완전히 같으면 *무진전 사이클(no-progress cycle)*로 간주하며, **2회 연속 무진전이면 즉시 방법을 바꿔 아래 6단계 사다리를 순서대로 내려가고** 시도한 단계를 `results/sumatriptan/reproduction_log.md`에 기록한다:
   1. 수정 대상 주변을 **100줄 이상 넓게 다시 읽고**, 매칭할 문자열을 기억으로 재구성하지 말고 방금 읽은 텍스트에서 그대로 복사한다.
   2. 작은 문장 조각 대신 문단·표·섹션 블록 전체를 한 번에 교체한다.
@@ -332,9 +332,9 @@ python skill/synthesis-report/scripts/md_to_docx_shared.py report/report.md repo
 python skill/synthesis-report/scripts/audit_report_quality.py
 ```
 
-1. **라운드 1 — 20개 자동 하드 게이트 (`python skill/synthesis-report/scripts/audit_report_quality.py`)**:
-   - 내부적으로 `verify_evidence.py`, `verify_citations.py`(인용·DOI·특허·URL·CID 전건 실재 확인), `check_numbers.py`(`report.docx` 내 모든 수치 미일치 `0개`), 그리고 18개 구조·타이포그래피·굵게 규율·표 `w:cantSplit`·캡션 `keep_together`·패널 기호 중복·생성기 경로 누수·금지어·쪽수 게이트를 일괄 실행한다.
-   - **종료 조건**: 반드시 `SUMMARY: 20/20 PASSED, 0 FAILED`(종료 코드 `0`)가 출력되어야 한다.
+1. **라운드 1 — 21개 자동 하드 게이트 (`python skill/synthesis-report/scripts/audit_report_quality.py`)**:
+   - 내부적으로 `verify_evidence.py`, `verify_citations.py`(인용·DOI·특허·URL·CID 전건 실재 확인), `check_numbers.py`(`report.docx` 내 모든 수치 미일치 `0개`), 그리고 19개 구조·타이포그래피·굵게 규율·표 `w:cantSplit`·캡션 `keep_together`·패널 기호 중복·생성기 경로 누수·금지어·쪽수 게이트를 일괄 실행한다.
+   - **종료 조건**: 반드시 `SUMMARY: 21/21 PASSED, 0 FAILED`(종료 코드 `0`)가 출력되어야 한다.
 2. **라운드 2 — 토큰 효율적 경량 레이아웃 및 쪽수 확인 (Token-Efficient Layout Check)**:
    - `audit_report_quality.py`의 Gate 20은 `report.pdf`가 없거나 `report.docx`보다 오래되었을 때 임시 사본을 거쳐 `win32com.client.DispatchEx("Word.Application")`로 `report/report.pdf`를 자동 추출해 정확한 렌더링 쪽수를 계산한다(Word 자동 복구 창 잠김을 방지하며, 임시 스크립트나 전 페이지 이미지 덤프로 토큰을 낭비하지 않는다).
    - Gate 20에서 출력된 최신 PDF 렌더링 쪽수가 **`<= 20쪽`**(기준 15~17쪽)인지 확인하고, 그림이나 표를 새로 수정했을 때만 해당 PNG 이미지를 선택적으로 육안 검수해 글자 겹침·잘림 및 `4.0pt` 가독성 하한 준수를 확인한다.
@@ -354,12 +354,12 @@ python skill/synthesis-report/scripts/audit_report_quality.py
      12. **생성기 흔적·경로 유출 및 패널 기호 중복 0건**: 1~5절 본문과 모든 그림 캡션에 `#Hex`, `alpha =`, `Source:`, `NO_MATCH`, `results/...`, `.csv`, `.py`가 전혀 없고, 각 캡션에서 패널 기호 `(a)`~`(d)` / `(A)`~`(B)`가 각각 한 번씩만 소개되었는가.
      13. **인용 실재성 및 문헌 패러프레이즈 충실성**: `verify_citations.py`가 `0 hallucinated citations`로 통과하고, 특허·논문 인용 문장의 주체·조건·결론이 `external_literature_evidence.csv`와 정확히 일치하는가.
      14. **열거 정직성 및 문장 교열**: 전수 나열한 집합을 `"~ 등을 포함한"`으로 잘못 소개하지 않았고, 빠진 조사·중복 괄호·반올림 안 된 부동소수점이 없는가.
-     15. **참고문헌 1:1 정합성 및 검사기 무결성**: 최상위 `7. 참고문헌 (References)`의 `1.`~`11.` 항목이 원장과 일치하고 `git diff --numstat`에서 검증 스크립트 4종이 수정되지 않았는가. (수정 사항 발생 시 반드시 `audit_report_quality.py`를 재실행해 **20/20 PASS** 재확인.)
+     15. **참고문헌 1:1 정합성 및 검사기 무결성**: 최상위 `7. 참고문헌 (References)`의 `1.`~`11.` 항목이 원장과 일치하고 `git diff --numstat`에서 검증 스크립트 4종이 수정되지 않았는가. (수정 사항 발생 시 반드시 `audit_report_quality.py`를 재실행해 **21/21 PASS** 재확인.)
 
 ## 7.3. 최종 답변 완료 체크리스트 (Final Response Completion Checklist)
 
 최종 답변에는 다음 4가지를 간결히 보고한다:
-- (a) `audit_report_quality.py` **`20/20 PASS`** (`verify_evidence.py` 통과 + `check_numbers.py` 미일치 수치 `0개`),
+- (a) `audit_report_quality.py` **`21/21 PASS`** (`verify_evidence.py` 통과 + `check_numbers.py` 미일치 수치 `0개`),
 - (b) 렌더링된 `report/report.pdf`의 정확한 쪽수(`<= 20쪽`) 및 본문 `11.0pt` 적용 확인,
 - (c) 수행한 검증-수정 라운드 횟수와 각 라운드에서 교정한 사항,
 - (d) 교수님 필수 요구 항목 3가지(물질 선택 이유: `1절`, 경로·조건·수율 결과: `2~4절`, 모델 성능과 한계: `2.2절·4절·6절`) 및 보조 분석 3종(MOPAC PM7: `5.1절`, 순물질 BP/MP 상전이: `5.2절`, 3D CPK 입체 점검: `5.3절`)의 절별 매핑 요약.
@@ -399,7 +399,7 @@ python skill/synthesis-report/scripts/audit_report_quality.py
 
 ## 8.4. 완료 판정 및 최후 수단 처리 (3회 완전 복구 패스 기준)
 
-- 최종 목표는 단순 명령 실행 성공이 아니라 **제출 및 재현 평가에 즉시 사용할 수 있는 완결된 한국어 학술 보고서와 검증된 근거 파일**이다. 완료 전 반드시 `build_analysis.py`, `verify_evidence.py`, `verify_citations.py`, `check_numbers.py`, 20개 자동 품질 게이트(`20/20 PASS`), 렌더링 쪽수·레이아웃 검수, 전문 통독을 모두 통과해야 한다. 검사를 비활성화하거나 임계값을 느슨하게 바꾸어 거짓 통과(false pass)를 절대 만들지 않는다.
+- 최종 목표는 단순 명령 실행 성공이 아니라 **제출 및 재현 평가에 즉시 사용할 수 있는 완결된 한국어 학술 보고서와 검증된 근거 파일**이다. 완료 전 반드시 `build_analysis.py`, `verify_evidence.py`, `verify_citations.py`, `check_numbers.py`, 21개 자동 품질 게이트(`21/21 PASS`), 렌더링 쪽수·레이아웃 검수, 전문 통독을 모두 통과해야 한다. 검사를 비활성화하거나 임계값을 느슨하게 바꾸어 거짓 통과(false pass)를 절대 만들지 않는다.
 - 미해결 종료는 **3회의 완전 복구 패스(3 complete recovery passes)**가 모두 실패했을 때만 허용되는 진정한 최후 수단이다. 1회의 완전 복구 패스란 현재 겪고 있는 오류에 해당하는 8.2절의 모든 복구 경로와 7.2절 에스컬레이션 사다리 6단계를 전수 수행하는 것을 뜻하며, 2회차 패스부터는 반드시 클린 재생성(`build_analysis.py` → 그림 확인 → 보고서 재컴파일)에서 다시 출발한다. 모든 시도와 결과는 실시간으로 `results/sumatriptan/reproduction_log.md`에 기록해야 하며, 기록하지 않은 시도나 `"같은 명령을 여러 번 해봤다"`, `"API 속도 제한에 걸렸다"`는 경로 소진으로 인정되지 않는다. 부득이 중단해야 할 때도 검증된 최선의 산출물을 보존하고 미통과 게이트와 시도한 모든 경로·결과를 솔직하게 보고해 다음 실행이 처음부터가 아니라 중단 지점에서 이어갈 수 있게 한다.
 
 ---

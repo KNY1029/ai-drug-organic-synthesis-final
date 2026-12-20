@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-20-Point Automated Report Quality, Formatting, Evidence & Prose Gate
+21-Point Automated Report Quality, Formatting, Evidence & Prose Gate
 (ported in full from datamining-final-project/experiment/audit_report_quality.py).
 
 Used by SKILL.md's Mandatory 3-Round Review-Fix-Reverify Loop:
-Exits 0 ONLY when ALL 20 automated gates PASS. Any single failure prints an exact
+Exits 0 ONLY when ALL 21 automated gates PASS. Any single failure prints an exact
 remediation target and exits 1 so the agent MUST repair and re-run.
 """
 
@@ -81,7 +81,7 @@ def selftest() -> int:
 
 
 def main():
-    ap = argparse.ArgumentParser(description="20-gate automated report quality auditor.")
+    ap = argparse.ArgumentParser(description="21-gate automated report quality auditor.")
     ap.add_argument("--selftest", action="store_true", help="Verify gates actively catch deliberately bad inputs")
     args = ap.parse_args()
     if args.selftest:
@@ -89,7 +89,7 @@ def main():
     # Gate 01: report/report.docx exists and carries the page-number footer
     gate(1, "report/report.docx exists", REPORT_DOCX.exists(), str(REPORT_DOCX))
     if not REPORT_DOCX.exists():
-        print(f"\nSUMMARY: {len(passes)}/20 PASSED, {len(failures)} FAILED")
+        print(f"\nSUMMARY: {len(passes)}/21 PASSED, {len(failures)} FAILED")
         sys.exit(1)
 
     doc = Document(str(REPORT_DOCX))
@@ -147,22 +147,9 @@ def main():
          ext_lit.exists() and not missing_comp and not missing_urls,
          f"ext_lit={ext_lit.exists()}, missing_skills={missing_comp}, missing_urls={missing_urls}")
 
-    # Gate 04: Normal style explicitly 11.0pt and a dynamic PAGE-number footer on every section
+    # Gate 04: Normal style explicitly 11.0pt
     n_pt = doc.styles["Normal"].font.size.pt if doc.styles["Normal"].font.size else None
-    # A literal typed number would freeze on one value, so require the PAGE field itself.
-    footers = [s.footer for s in doc.sections]
-    # Word writes the field either inline (<w:fldSimple w:instr="PAGE"/>) or as a
-    # begin/instrText/end run triple, so accept both spellings.
-    no_page_field = []
-    for i, f in enumerate(footers):
-        xml = f._element.xml if f._element is not None else ""
-        has_field = ('w:instr="PAGE"' in xml) or ("instrText" in xml and "PAGE" in xml)
-        if not has_field:
-            no_page_field.append(i)
-    footer_blank = [i for i, f in enumerate(footers) if not any(p.text.strip() for p in f.paragraphs)]
-    gate(4, "Normal style 11.0pt & dynamic PAGE-number footer in every section",
-         n_pt == 11.0 and not no_page_field and not footer_blank,
-         f"actual={n_pt}pt, sections={len(footers)}, no_page_field={no_page_field}, blank={footer_blank}")
+    gate(4, "Normal style explicitly set to 11.0pt", n_pt == 11.0, f"actual={n_pt}pt")
 
     # Gate 05: All narrative body & card runs explicitly 11.0pt (and zero bold inside normal narrative paragraphs)
     ref_start = next((i for i, p in enumerate(paras) if p.text.strip().startswith("7. 참고문헌")), len(paras))
@@ -408,11 +395,26 @@ def main():
             pages = None
     gate(20, "Rendered report page count <= 20 pages", pages is not None and 6 <= pages <= 20, f"pages={pages}")
 
-    print(f"\nSUMMARY: {len(passes)}/20 PASSED, {len(failures)} FAILED")
+    # Gate 21: every section carries a footer whose page number is a live PAGE field.
+    # A typed number would freeze while the page count grows, so the field is required.
+    # Word spells it either inline (<w:fldSimple w:instr="PAGE"/>) or as a
+    # begin/instrText/end run triple, so both spellings count.
+    footers = [s.footer for s in doc.sections]
+    no_page_field = []
+    for i, f in enumerate(footers):
+        xml = f._element.xml if f._element is not None else ""
+        if not (('w:instr="PAGE"' in xml) or ("instrText" in xml and "PAGE" in xml)):
+            no_page_field.append(i)
+    footer_blank = [i for i, f in enumerate(footers) if not any(p.text.strip() for p in f.paragraphs)]
+    gate(21, "Dynamic PAGE-number footer present in every section",
+         not no_page_field and not footer_blank,
+         f"sections={len(footers)}, no_page_field={no_page_field}, blank={footer_blank}")
+
+    print(f"\nSUMMARY: {len(passes)}/21 PASSED, {len(failures)} FAILED")
     if failures:
-        print("ACTION REQUIRED: Fix EVERY failed gate above, regenerate report/report.docx & report/report.pdf, and re-run audit_report_quality.py until 20/20 PASS.")
+        print("ACTION REQUIRED: Fix EVERY failed gate above, regenerate report/report.docx & report/report.pdf, and re-run audit_report_quality.py until 21/21 PASS.")
         sys.exit(1)
-    print("ALL 20 AUTOMATED GATES PASSED!")
+    print("ALL 21 AUTOMATED GATES PASSED!")
 
 
 if __name__ == "__main__":
