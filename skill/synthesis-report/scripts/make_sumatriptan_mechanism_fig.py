@@ -145,7 +145,7 @@ def main():
     # Reaction arrow
     axA.annotate("", xy=(7.35, 1.35), xytext=(5.65, 1.35),
                  arrowprops=dict(arrowstyle="-|>,head_length=0.65,head_width=0.38", lw=2.0, color="#1A1A1A"))
-    axA.text(6.50, 1.52, "EtOH, HCl\n16.5 °C", ha="center", va="bottom", fontsize=8.8, fontweight="bold", color="#1A1A1A")
+    axA.text(6.50, 1.52, "EtOH, HCl\n15.70 °C", ha="center", va="bottom", fontsize=8.8, fontweight="bold", color="#1A1A1A")
     axA.text(6.50, 1.18, "양성자 이동\n- H₂O", ha="center", va="top", fontsize=8.5, color="#374151")
 
     # Product: Hydrazone in exact 120° zig-zag + wavy cuts on both ends!

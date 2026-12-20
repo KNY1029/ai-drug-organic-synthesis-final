@@ -134,7 +134,7 @@ def build_fig0_all_routes_2x3():
     box = FancyBboxPatch((0.03, 0.04), 0.94, 0.90, boxstyle="round,pad=0.04,rounding_size=0.05",
                          facecolor="#FFFBEB", edgecolor="#D97706", linewidth=1.4)
     ax_info.add_patch(box)
-    ax_info.text(0.50, 0.82, "경로 비교 및 채택 기준", ha="center", va="center", fontsize=8.9, fontweight="bold", color="#92400E")
+    ax_info.text(0.50, 0.82, "경로 채택 기준", ha="center", va="center", fontsize=8.9, fontweight="bold", color="#92400E")
     summary_lines = (
         "• Route #1, #3, #4 (3–4단계):\n"
         "  할로부탄알 + 포름아마이드 추가 알킬화\n"
