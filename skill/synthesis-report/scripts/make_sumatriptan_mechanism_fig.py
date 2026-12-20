@@ -214,14 +214,30 @@ def main():
     cx = sum(q[0] for q in ring) / 6.0
     cy = sum(q[1] for q in ring) / 6.0
 
-    def inside(a, b, pull=0.30):
+    def inside(a, b, pull=0.16):
         """Midpoint of bond a-b, moved `pull` of the way toward the ring centre."""
         mx, my = (a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0
         return (mx + (cx - mx) * pull, my + (cy - my) * pull)
 
-    curved_arrow(axB, inside(p_c1, p_c2), inside(p_c2, p_ortho), rad=0.30)
-    curved_arrow(axB, inside(p_ipso, p_ortho), inside(p_ipso, p_n1), rad=0.30)
-    curved_arrow(axB, inside(p_n1, p_n2), inside(p_n2, p_c1), rad=0.30)
+    def ring_arrow(a, b, rad=0.30):
+        """Arrow from bond a to bond b, bowed toward the ring centre.
+
+        arc3 bends the curve perpendicular to the chord, and the direction
+        follows the sign of rad. With a fixed sign some arrows bowed outward,
+        putting the belly of the curve nearer the bonds than its own endpoints
+        and leaving the reader unable to see where the arrow begins. The sign
+        is therefore chosen per arrow from the geometry.
+        """
+        pa, pb = inside(*a), inside(*b)
+        mx, my = (pa[0] + pb[0]) / 2.0, (pa[1] + pb[1]) / 2.0
+        perp = (-(pb[1] - pa[1]), pb[0] - pa[0])
+        toward = (cx - mx, cy - my)
+        sign = 1.0 if perp[0] * toward[0] + perp[1] * toward[1] > 0 else -1.0
+        curved_arrow(axB, pa, pb, rad=sign * rad)
+
+    ring_arrow((p_c1, p_c2), (p_c2, p_ortho))
+    ring_arrow((p_ipso, p_ortho), (p_ipso, p_n1))
+    ring_arrow((p_n1, p_n2), (p_n2, p_c1))
 
     # Reaction arrow
     axB.annotate("", xy=(7.35, 1.35), xytext=(5.55, 1.35),

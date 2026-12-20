@@ -24,7 +24,9 @@ from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.patches import Polygon
+from matplotlib.patches import FancyArrowPatch
+# Aliased: this module already uses pathlib.Path for the output location.
+from matplotlib.path import Path as MplPath
 import numpy as np
 from PIL import Image
 from rdkit import Chem
@@ -48,63 +50,24 @@ def crop_whitespace(pil_img, pad=10):
     return pil_img.crop((x0, y0, x1, y1)), (x0, y0)
 
 
-def draw_chemdraw_curved_arrow(
-    ax,
-    p0,
-    p_ctrl,
-    p2,
-    color="#D62728",
-    lw=1.35,
-    # Sized against the rendered bond length, not the line weight: at the
-    # previous size the barb was no wider than the curve itself and the
-    # reader could not tell which end of the arrow was the head.
-    head_len=22.0,
-    head_half_w=7.2,
-    notch=4.5,
-):
-    """Draw a smooth quadratic Bézier curve in imshow pixel coordinates with a
-    sleek, delicate ChemDraw-style swept-back barbed arrowhead.
+def draw_chemdraw_curved_arrow(ax, p0, p_ctrl, p2, color="#D62728", lw=1.7, head=15.0):
+    """Quadratic Bezier electron-pushing arrow with a solid, full arrowhead.
+
+    The head is produced by FancyArrowPatch from the curve itself, so its angle
+    is the curve's own tangent. Building the head separately from the shaft let
+    the two disagree wherever the curve bent sharply, and the swept-back barb
+    that was used then read as a half head -- which in a mechanism means a
+    single electron rather than a pair. Every arrow in this figure moves a
+    pair, so all of them get the same unambiguous full head, matching the
+    mechanism figure.
     """
-    x0, y0 = p0
-    xc, yc = p_ctrl
-    x2, y2 = p2
-
-    # Tangent direction at tip p2 of quadratic Bezier is (p2 - p_ctrl)
-    tx, ty = x2 - xc, y2 - yc
-    td = math.hypot(tx, ty)
-    if td < 1e-6:
-        return
-    ux, uy = tx / td, ty / td
-    nx, ny = -uy, ux
-
-    # Sample smooth quadratic Bezier curve and trim right inside the arrowhead notch
-    ts = np.linspace(0.0, 1.0, 90)
-    bx = (1 - ts) ** 2 * x0 + 2 * (1 - ts) * ts * xc + ts ** 2 * x2
-    by = (1 - ts) ** 2 * y0 + 2 * (1 - ts) * ts * yc + ts ** 2 * y2
-
-    trim_dist = head_len - notch
-    keep = [i for i in range(len(ts)) if math.hypot(bx[i] - x2, by[i] - y2) >= trim_dist]
-    if len(keep) >= 2:
-        last = keep[-1]
-        shaft_x = np.append(bx[: last + 1], x2 - trim_dist * ux)
-        shaft_y = np.append(by[: last + 1], y2 - trim_dist * uy)
-        ax.plot(shaft_x, shaft_y, color=color, lw=lw, solid_capstyle="round", zorder=10)
-
-    # Swept-back ChemDraw barb polygon (sharp 2.8:1 aspect ratio, concave back notch)
-    tip = (x2, y2)
-    left_wing = (x2 - head_len * ux + head_half_w * nx, y2 - head_len * uy + head_half_w * ny)
-    back_notch = (x2 - (head_len - notch) * ux, y2 - (head_len - notch) * uy)
-    right_wing = (x2 - head_len * ux - head_half_w * nx, y2 - head_len * uy - head_half_w * ny)
-    head = Polygon(
-        [tip, left_wing, back_notch, right_wing],
-        closed=True,
-        facecolor=color,
-        edgecolor=color,
-        linewidth=0.4,
-        joinstyle="round",
-        zorder=11,
-    )
-    ax.add_patch(head)
+    path = MplPath([tuple(p0), tuple(p_ctrl), tuple(p2)],
+                   [MplPath.MOVETO, MplPath.CURVE3, MplPath.CURVE3])
+    ax.add_patch(FancyArrowPatch(
+        path=path, arrowstyle="-|>", mutation_scale=head,
+        color=color, lw=lw, shrinkA=0, shrinkB=0,
+        joinstyle="miter", capstyle="butt", zorder=11,
+    ))
 
 
 def render_mol_tight(smiles, w=680, h=420, highlight_atoms=None, highlight_bonds=None):
@@ -241,7 +204,7 @@ def main():
     p2_a1 = (p_cc[0] - 10, p_cc[1] + 5)
     mx1, my1 = (p0_a1[0] + p2_a1[0]) / 2, (p0_a1[1] + p2_a1[1]) / 2
     ctrl_a1 = (mx1 - 14, my1 - 24)
-    draw_chemdraw_curved_arrow(ax1_l, p0_a1, ctrl_a1, p2_a1, head_len=22.0, head_half_w=7.2)
+    draw_chemdraw_curved_arrow(ax1_l, p0_a1, ctrl_a1, p2_a1, head=15.0)
 
     # Arrow 2: C=O pi bond -> carbonyl O (graceful C-curve bowing into clean space to the right of C=O)
     vx, vy = p_oc[0] - p_cc[0], p_oc[1] - p_cc[1]
@@ -253,7 +216,7 @@ def main():
     p0_a2 = (mid_co[0] + 5 * nx, mid_co[1] + 5 * ny)
     ctrl_a2 = (mid_co[0] + 32 * nx, mid_co[1] + 32 * ny)
     p2_a2 = (p_oc[0] + 15 * nx, p_oc[1] - 1 * ny)
-    draw_chemdraw_curved_arrow(ax1_l, p0_a2, ctrl_a2, p2_a2, lw=1.45, head_len=18.0, head_half_w=6.0, notch=3.8)
+    draw_chemdraw_curved_arrow(ax1_l, p0_a2, ctrl_a2, p2_a2, lw=1.4, head=13.0)
 
     # Row 1 Middle
     ax1_m = fig.add_subplot(gs[0, 1])
@@ -300,7 +263,7 @@ def main():
         p2_a3 = (p_ortho[0] - 11 * ux3, p_ortho[1] + 6)
         mx3, my3 = (p0_a3[0] + p2_a3[0]) / 2, (p0_a3[1] + p2_a3[1]) / 2
         ctrl_a3 = (mx3, my3 + 42)
-        draw_chemdraw_curved_arrow(ax2_l, p0_a3, ctrl_a3, p2_a3, head_len=22.0, head_half_w=7.2)
+        draw_chemdraw_curved_arrow(ax2_l, p0_a3, ctrl_a3, p2_a3, head=15.0)
 
         # Arrow 4: N-N sigma bond cleavage -> imine N (graceful arc in open sky ABOVE N-N)
         vxn, vyn = p_nim[0] - p_nh[0], p_nim[1] - p_nh[1]
@@ -312,7 +275,7 @@ def main():
         p0_a4 = (mid_nn[0] + 4 * nnx, mid_nn[1] + 4 * nny)
         ctrl_a4 = (mid_nn[0] + 30 * nnx, mid_nn[1] + 30 * nny)
         p2_a4 = (p_nim[0] + 6 * nnx, p_nim[1] + 13 * nny)
-        draw_chemdraw_curved_arrow(ax2_l, p0_a4, ctrl_a4, p2_a4, lw=1.45, head_len=18.0, head_half_w=6.0, notch=3.8)
+        draw_chemdraw_curved_arrow(ax2_l, p0_a4, ctrl_a4, p2_a4, lw=1.4, head=13.0)
 
     # Row 2 Middle
     ax2_m = fig.add_subplot(gs[1, 1])

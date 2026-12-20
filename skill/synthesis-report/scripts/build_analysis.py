@@ -187,15 +187,19 @@ def main():
     mop["step1_homo_diff_eV"] = step1_homo_diff
     (RAW / "mopac_summary.json").write_text(json.dumps(mop, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
+    # One column, one script. Two of these three molecules have no settled
+    # Korean name -- and their transliterations are banned prose -- so the
+    # column is written in English throughout rather than naming the product
+    # in Hangul beside two English names. Running prose still says 수마트립탄.
     t5_rows = []
-    for key, ko_name in (
-        ("reactant1_aldehyde", "4-(디메틸아미노)부탄알"),
-        ("reactant2_hydrazine", "아릴 히드라진 유도체"),
-        ("sumatriptan", "수마트립탄"),
+    for key, name in (
+        ("reactant1_aldehyde", "4-(dimethylamino)butanal"),
+        ("reactant2_hydrazine", "aryl hydrazine"),
+        ("sumatriptan", "Sumatriptan"),
     ):
         m = mop[key]
         t5_rows.append([
-            ko_name,
+            name,
             f"{m['heat_of_formation_kcal_mol']:.2f}",
             f"{m['homo_eV']:.3f}",
             f"{m['lumo_eV']:+.3f}",
