@@ -10,6 +10,20 @@
 사용: python md_to_docx.py report/report.md report/report.docx
 이미지 경로는 report.md 가 있는 폴더를 기준으로 읽는다.
 """
+
+# --- UTF-8 console guard ---------------------------------------------------
+# Reproduction runs must not die on a print(). Consoles whose default encoding
+# is not UTF-8 (e.g. Korean Windows cp949) cannot encode characters such as the
+# em dash, so stdout/stderr are re-encoded here before any output happens.
+import sys as _sys
+
+for _stream in (_sys.stdout, _sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8")
+    except (AttributeError, ValueError):  # non-reconfigurable stream (e.g. piped buffer)
+        pass
+# ---------------------------------------------------------------------------
+
 import re
 import sys
 from pathlib import Path

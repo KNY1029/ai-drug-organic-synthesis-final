@@ -17,6 +17,20 @@ datamining-final-project:
 - Figures (![caption](path)): Centered 6.25" width + centered 8.6pt Italic non-bold #4B5563 caption
 - References (## 7. 참고문헌): 8.4pt Regular #1A1A1A, numbered 1..N with 0.20" hanging indent
 """
+
+# --- UTF-8 console guard ---------------------------------------------------
+# Reproduction runs must not die on a print(). Consoles whose default encoding
+# is not UTF-8 (e.g. Korean Windows cp949) cannot encode characters such as the
+# em dash, so stdout/stderr are re-encoded here before any output happens.
+import sys as _sys
+
+for _stream in (_sys.stdout, _sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8")
+    except (AttributeError, ValueError):  # non-reconfigurable stream (e.g. piped buffer)
+        pass
+# ---------------------------------------------------------------------------
+
 import argparse
 import re
 from pathlib import Path

@@ -31,6 +31,7 @@ context_window: max
 2. 저장소 루트에서 `python skill/synthesis-report/scripts/run_models.py --check`를 실행해 6종 합성 모델 및 3종 보조 도구(`MOPAC`, `Jmol`, `RDKit`)의 로컬 설치·가동 상태를 점검한다.
    - **대화형 실행 시**: 사용자가 이미 선택하지 않았다면 감지된 도구를 병렬 재실행(`--rerun`, 미설치 도구는 기존 `raw/` 자동 유지)할지, 보존된 `raw/` 스냅샷(`--use-cached`)을 그대로 사용할지 먼저 질문하여 선택에 따라 실행한다.
    - **비대화형(`--auto`) 실행 시**: 프롬프트의 재실행 지시 또는 `raw/` 완비 여부에 따라 `--rerun` 또는 `--use-cached`를 비차단(non-blocking)으로 수행해 `results/sumatriptan/summary.json`, **6종 파생 요약 CSV**(`results/sumatriptan/tables/table_1_*.csv` ~ `table_6_*.csv`), 그리고 `report/figures/`의 **8종 300-DPI PNG 그림**이 정상 준비되었는지 확인한다.
+   - **실행 환경 비의존성(채점 PC 재현 보장)**: `skill/synthesis-report/scripts/`의 모든 Python 스크립트는 상단에 UTF-8 콘솔 가드(`_stream.reconfigure(encoding="utf-8")`)를 두어, 기본 콘솔 인코딩이 UTF-8이 아닌 환경(예: 한국어 Windows `cp949`)에서도 `—`(em dash)·한글 출력이 `UnicodeEncodeError`로 중단되지 않는다. 파일 입출력은 모두 `encoding="utf-8"`/`utf-8-sig`를, 하위 프로세스 호출은 `encoding="utf-8", errors="replace"`를 명시한다. 이 가드를 제거하면 `cp949` 콘솔에서 `verify_citations.py`가 즉시 중단되고 `audit_report_quality.py`의 Gate 18·19가 연쇄 실패하므로, **스크립트를 수정할 때 이 블록을 삭제하지 않는다**.
 3. 집필 전 `results/sumatriptan/attempt_log.md`(실제 수행한 5건의 시행착오·배운 점·개선 기록), `results/sumatriptan/step_notes.md`(단계별 결합 변화 및 메커니즘 검증 노트), **`results/sumatriptan/external_literature_evidence.csv`**(검증된 11건의 모델 논문·특허·편람·DB 원장)를 전수 확인한다.
 
 ## 1.1. 단계별 번들 동반 스킬 및 품질 표준 (`skill/` 내장 4종)
@@ -379,7 +380,7 @@ python skill/synthesis-report/scripts/audit_report_quality.py
 
 | 발생 오류 유형 | 필수 복구 절차 | 재검증 기준 |
 |---|---|---|
-| 스크립트·임포트·경로·인코딩 오류 | 저장소 루트와 Python 인터프리터 확인; `utf-8-sig` / `newline="\n"` 인코딩, 헤더, 필수 JSON/CSV 존재 확인 후 원인 단계 수리(읽기 실패를 빈 값이나 `0`으로 대체 금지). | `build_analysis.py` 재실행 후 표 행·열 스키마와 수치 대조. |
+| 스크립트·임포트·경로·인코딩 오류 | 저장소 루트와 Python 인터프리터 확인; `utf-8-sig` / `newline="\n"` 인코딩, 헤더, 필수 JSON/CSV 존재 확인 후 원인 단계 수리(읽기 실패를 빈 값이나 `0`으로 대체 금지). **콘솔 출력(`print`)에서 `UnicodeEncodeError`가 나면 보고서 내용 결함이 아니라 실행 환경 문제이므로, 해당 문자를 ASCII로 바꾸지 말고 1절의 UTF-8 콘솔 가드가 스크립트 상단에 살아 있는지 먼저 확인한다.** | `build_analysis.py` 재실행 후 표 행·열 스키마와 수치 대조. |
 | DOCX/PDF 표 추출 손실 | 아래 8.3절을 따른다. 대체 파서나 렌더링 페이지 확인으로 표 구조를 복원하고 구조화된 원본(`raw/`, `tables/`)과 대조한다. | 열 헤더, 행·열 수, 병합 셀, 단위, 부호(`+`/`-`), 소수점 확인. |
 | 수치·순위·근거 불일치 | 불일치 수치를 해당 화합물·단계·원본 JSON/ARC 필드로 역추적해 `build_analysis.py`에서 재계산하고 가장 앞선 잘못된 계산이나 문구를 고친다(검증된 원본 근거가 바뀌면 결론을 근거에 맞게 수정). | `verify_evidence.py` 및 `check_numbers.py` 동시 통과(`0 unmatched`). |
 | 외부 서비스·Docker·원격 API 미가동 | 보존된 `results/sumatriptan/raw/*` 스냅샷을 최우선 근거로 사용한다. 새 물질 실행 중 로컬 Docker(`context_recommender` 등)나 키가 필요한 모델이 멈추면 서비스 상태를 점검·재시작하되 접근 제어를 우회하지 않는다. | 실제 추론 응답(`real_inference`)과 미실행/실패 상태를 명확히 구분 기록. |

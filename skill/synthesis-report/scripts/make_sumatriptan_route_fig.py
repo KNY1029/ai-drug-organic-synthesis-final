@@ -3,6 +3,20 @@
 synthesis route diagram with large RDKit structures and sleek ChemDraw-style
 swept-back curved electron-pushing arrows.
 """
+
+# --- UTF-8 console guard ---------------------------------------------------
+# Reproduction runs must not die on a print(). Consoles whose default encoding
+# is not UTF-8 (e.g. Korean Windows cp949) cannot encode characters such as the
+# em dash, so stdout/stderr are re-encoded here before any output happens.
+import sys as _sys
+
+for _stream in (_sys.stdout, _sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8")
+    except (AttributeError, ValueError):  # non-reconfigurable stream (e.g. piped buffer)
+        pass
+# ---------------------------------------------------------------------------
+
 import io
 import math
 import matplotlib
