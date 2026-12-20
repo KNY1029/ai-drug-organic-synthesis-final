@@ -127,16 +127,21 @@ def main():
             bad_enc.append(f"raw LaTeX in {label}")
     gate(6, "Zero garbled encoding or raw LaTeX math symbols", not bad_enc, f"issues={bad_enc}")
 
-    # Gate 07: Zero prohibited strings, course meta-commentary, Tier A-C, or prose tells
+    # Gate 07: Zero prohibited strings, course/skill meta-commentary, hex codes, Tier A-C, or prose tells
     banned = [
         "100%", "완벽한", "입증된", "수업 실습", "수업 예시", "가산점 항목",
         "기말 프로젝트 요구사항", "과제 루브릭", "Figure 0", "그림 0",
         "Tier A", "Tier B", "Tier C", "참고용입니다", "정확하지 않을 수 있습니다",
+        "xlim", "자동 크롭", "자기완결적으로 유지", "등급 라벨은 사용하지 않고",
+        "6절에만 수록하며", "rotate best", "별도 기록에 저장", "분석 결과 파일 안의",
     ]
     found_banned = [b for b in banned if b.lower() in all_text.lower()]
+    hex_leaks = re.findall(r"#[0-9A-Fa-f]{6}\b", all_text)
+    if hex_leaks:
+        found_banned.append(f"hex_color_in_text:{hex_leaks[:3]}")
     if full_prose.count("—") > 12:
         found_banned.append(f"excessive em-dashes ({full_prose.count('—')} > 12)")
-    gate(7, "Zero prohibited terms, rubric meta-commentary, Tier labels, or prose tells",
+    gate(7, "Zero prohibited terms, skill/plotting meta leaks, Tier labels, or prose tells",
          not found_banned, f"found={found_banned}")
 
     # Gate 08: Zero inline arrow chains (-> or →) or unspaced semicolons
@@ -178,17 +183,19 @@ def main():
          has_sec7 and len(numbered_refs) == 11 and ref_font_ok and not has_bracket_cites,
          f"sec7={has_sec7}, refs={len(numbered_refs)}, font_ok={ref_font_ok}, bracket_cites={has_bracket_cites}")
 
-    # Gate 12: Exactly 8 tables (all <= 6 columns) matching required structural schema & clean Table 1..8 titles
+    # Gate 12: Exactly 8 tables (all <= 6 columns) matching required structural schema, explicit Markdown column alignments, & clean Table 1..8 titles
     col_counts = [len(t.columns) for t in doc.tables]
     row_counts = [len(t.rows) - 1 for t in doc.tables]
     expected_rows = [8, 2, 6, 2, 3, 6, 5, 6]
     tbl_titles = [p.text.strip() for p in paras if re.match(r"^표\s*\d+\.", p.text.strip())]
     missing_tbl_titles = [f"표 {n}." for n in range(1, 9) if not any(t.startswith(f"표 {n}.") for t in tbl_titles)]
     dirty_tbl_titles = [t for t in tbl_titles if "results/" in t or "원본 기록" in t]
-    gate(12, "Exactly 8 tables (<=6 cols, exact row schema) with clean 표 1-8 titles",
+    md_sep_lines = [ln.strip() for ln in md_text.splitlines() if re.match(r"^\|(?:\s*:?-{2,}:?\s*\|)+$", ln.strip())]
+    unaligned_seps = [ln for ln in md_sep_lines if ":" not in ln]
+    gate(12, "Exactly 8 tables (<=6 cols, exact row schema, ':---:' numeric alignment) with clean 표 1-8 titles",
          len(doc.tables) == 8 and all(c <= 6 for c in col_counts) and row_counts == expected_rows
-         and not missing_tbl_titles and not dirty_tbl_titles,
-         f"tables={len(doc.tables)}, cols={col_counts}, rows={row_counts}, dirty_titles={dirty_tbl_titles}")
+         and not missing_tbl_titles and not dirty_tbl_titles and len(md_sep_lines) == 8 and not unaligned_seps,
+         f"tables={len(doc.tables)}, cols={col_counts}, rows={row_counts}, unaligned_md_tables={len(unaligned_seps)}, dirty_titles={dirty_tbl_titles}")
 
     # Gate 13: Clean academic table styling (#E8EAED header, #FFFFFF body, tblHeader, cantSplit on ALL rows, tcMar, <=8.5pt, Col0 bold)
     bad_tbl_style = []

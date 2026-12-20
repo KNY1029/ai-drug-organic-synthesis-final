@@ -58,6 +58,15 @@ def main() -> int:
         if leak_path in sec6_before:
             errors.append(f"Repository filename/path '{leak_path}' leaked into narrative prose before Section 6")
 
+    # 1c. Prose & chemistry precision checks (intermolecular vs intramolecular, single definition, clean Table 6 & Table 4)
+    if "분자 내 위치선택" in prose or "분자 내 공격" in prose:
+        errors.append("Chemical slip: Step 1 hydrazine + aldehyde attack is intermolecular (write '위치선택적으로' or '분자 간', NOT '분자 내')")
+    if prose.count("-NH-N=CH-CH₂-") > 1 or prose.count("엔히드라진 호변이성질화란") > 1:
+        errors.append("Duplicate definition: define enehydrazine tautomerization ('-NH-N=CH-CH₂-' -> '-NH-NH-CH=CH-') only ONCE, do not repeat verbatim in both Sec 2.1 and Sec 3")
+    if "<<" in tables_txt or "< bp" in tables_txt or "< 반응온도" in tables_txt:
+        errors.append("Shorthand inequality ('<<', '< bp', '< 반응온도') in Table 6; write natural Korean descriptions instead")
+    if "34.91%" in tables_txt or "28.67%" in tables_txt:
+        errors.append("Redundant '%' inside Table 4 cells ('34.91%', '28.67%') when column header already specifies '(%)'; write '34.91' and '28.67'")
     # 2. SynthEx semantic checks (both unconstrained 42-call failure & 2-step exocyclic RouteJSON)
     for tok in ("42", "13", "14", "C15–N16", "S3–N2", "routejson-1.0"):
         if tok not in full_txt:
@@ -116,9 +125,24 @@ def main() -> int:
         for cite in ("Muddasani et al., 2006", "Inman & Moody, 2013", "Stewart, 2013", "Rumble, 2023"):
             if cite not in prose:
                 errors.append(f"In-text author-year citation '({cite})' missing from prose (check exact case)")
-        for ref_must in ("Genheden, S.", "Gao, H.", "Schwaller, P.", "differential reaction fingerprint", "Muddasani, P. R."):
+        if "Schwaller, G." in prose:
+            errors.append("Section 7 Ref 2 slip: 'Schwaller Group' is a research group, NOT 'Schwaller, G.'")
+        all_11_ref_keys = (
+            "Genheden, S., Thakkar",
+            "Schwaller Group",
+            "Gao, H., Struble",
+            "Wang, X., Hsieh",
+            "Schwaller, P., Vaucher",
+            "Probst, D., Schwaller",
+            "Stewart, J. J. P.",
+            "National Center for Biotechnology Information",
+            "Muddasani, P. R., Konakanchi",
+            "something old, something new",
+            "CRC Handbook of Chemistry and Physics",
+        )
+        for ref_must in all_11_ref_keys:
             if ref_must not in prose:
-                errors.append(f"Section 7 Reference bibliographic mismatch: '{ref_must}' missing (copy exact full_reference_entry from external_literature_evidence.csv)")
+                errors.append(f"Section 7 Reference bibliographic mismatch: '{ref_must}' missing (copy exact full_reference_entry from external_literature_evidence.csv for ALL 11 items)")
 
     if errors:
         print(f"[verify_evidence] FAIL ({len(errors)} issues):")

@@ -4,16 +4,16 @@
 
 수마트립탄(Sumatriptan, SMILES `CNS(=O)(=O)Cc1ccc2[nH]cc(CCN(C)C)c2c1`)은 5-HT1B/1D 수용체 작용제로 편두통 치료에 쓰이는 승인 약물이다. 본 보고서는 동일한 목표 분자에 대해 지정 6종 AI 모델(역합성 경로 2종, 반응 조건 2종, 수율 예측 2종)과 물리화학·3차원 보조 분석 3종(MOPAC PM7 양자계산, PubChem·CRC 1 atm 상전이 대조, Jmol 3D CPK 입체 구조)을 같은 데이터로 실행·감사한 결과를 한국어로 정리한 것이다. 분석 범위는 단일 물질의 경로 하나로 끝나지 않고, 분자량 200–480 Da 범위의 서로 다른 약효군과 주요 작용기를 대표하는 승인 약물 8종을 USPTO 확장 정책·ZINC 기본 재고·탐색 시간 15초 조건으로 1차 스크리닝한 뒤 수마트립탄을 선정하는 과정부터 기술한다.
 
-AiZynthFinder는 수마트립탄에 대해 상용 ZINC 출발물질 2종으로부터 2단계 만에 종결되는 경로(Route #2, 경로 점수 0.9940)를 제시했고, 이 2단계 경로는 1단계 히드라존 축합(정책 확률 0.9232)과 2단계 Fischer 인돌 고리화(정책 확률 0.0142)로 구성된다. 반응 조건은 ASKCOS와 Parrot이 서로 다른 척도로 산출했는데, 1단계에서는 두 모델이 에탄올 용매와 염산 산 촉매로 수렴했고, 2단계에서는 ASKCOS 1위(아세토니트릴 단독, 41.67 °C)에 산 촉매가 누락되어 Parrot의 포름산·아세트산 및 ASKCOS 3위 염화아연(ZnCl₂, 56.03 °C)으로 교차 보완했다. 수율 예측 두 모델(Yield-BERT, DRFP)은 Buchwald–Hartwig C–N 교차결합 학습 영역 밖의 반응이라 역변환 원시값(34.91%, 28.67%)을 외삽 진단값으로 격리하고 최종 보고 수율은 미평가로 판정했으며, 실제 수율 확보는 문헌 단리 수율의 별도 참조와 소규모 실험 합성 후 HPLC 전환율·단리 수율 실측이라는 두 대안으로 남겨 두었다. 아래 모든 정량 수치는 분석 결과 파일 안의 원시 출력·파생 표·문헌 원장에서 직접 읽은 값이며, 실험적으로 검증되지 않은 수치는 예측 또는 진단값임을 명시한다.
+AiZynthFinder는 수마트립탄에 대해 상용 ZINC 출발물질 2종으로부터 2단계 만에 종결되는 경로(Route #2, 경로 점수 0.9940)를 제시했고, 이 2단계 경로는 1단계 히드라존 축합(정책 확률 0.9232)과 2단계 Fischer 인돌 고리화(정책 확률 0.0142)로 구성된다. 반응 조건은 ASKCOS와 Parrot이 서로 다른 척도로 산출했는데, 1단계에서는 두 모델이 에탄올 용매와 염산 산 촉매로 수렴했고, 2단계에서는 ASKCOS 1위(아세토니트릴 단독, 41.67 °C)에 산 촉매가 누락되어 Parrot의 포름산·아세트산 및 ASKCOS 3위 염화아연(ZnCl₂, 56.03 °C)으로 교차 보완했다. 수율 예측 두 모델(Yield-BERT, DRFP)은 Buchwald–Hartwig C–N 교차결합 학습 영역 밖의 반응이라 역변환 원시값(34.91%, 28.67%)을 외삽 진단값으로 격리하고 최종 보고 수율은 미평가로 판정했으며, 실제 수율 확보는 문헌 단리 수율의 별도 참조와 소규모 실험 합성 후 HPLC 전환율·단리 수율 실측이라는 두 대안으로 남겨 두었다. 아래 모든 정량 수치는 분석 원시 출력·파생 표·문헌 원장에서 직접 읽은 값이며, 실험적으로 검증되지 않은 수치는 예측 또는 진단값임을 명시한다.
 
 ## 1. 후보 약물 스크리닝 및 선정
 
-단일 단계 에스터화·아마이드화 위주의 단순 골격은 단계 간 교차 비교가 불가능하므로 분석에서 제외하고, 서로 다른 약효군과 주요 작용기(인돌, 설폰아마이드, 설폭사이드, 피페리딘, 비페닐, 피라졸 등)를 대표하는 분자량 200–480 Da 범위의 승인 약물 8종을 AiZynthFinder 4.4.1(USPTO 정책, ZINC 재고, 탐색 시간 15초/후보)로 동일 조건 스크리닝했다. 표 1은 이 8종의 스크리닝 결과와 검토 판정을 적합도 순서 1~8로 정리한 것이다. 점수 기반 등급 라벨은 사용하지 않고 단순 순서만 표기한다.
+단일 단계 에스터화·아마이드화 위주의 단순 골격은 단계 간 교차 비교가 불가능하므로 분석에서 제외하고, 서로 다른 약효군과 주요 작용기(인돌, 설폰아마이드, 설폭사이드, 피페리딘, 비페닐, 피라졸 등)를 대표하는 분자량 200–480 Da 범위의 승인 약물 8종을 AiZynthFinder 4.4.1(USPTO 정책, ZINC 재고, 탐색 시간 15초/후보)로 동일 조건 스크리닝했다. 표 1은 이 8종의 스크리닝 결과와 검토 판정을 적합도 순서 1~8로 정리한 것이다. 점수 기반 등급 분류 없이 단순 순서만 표기한다.
 
 표 1. AiZynthFinder 8종 승인 약물 스크리닝 결과 (USPTO 정책, ZINC 재고, 15초/후보)
 
 | 순서 | 후보 약물 (약효 분류) | MW (Da) / 입체중심 | ZINC 재고 | 탐색 결과 (해결 경로 / 단계) | 검토 판정 및 사유 |
-|---|---|---|---|---|---|
+|:---:|---|---|---|---|:---:|
 | 1 | Sumatriptan (수마트립탄, 편두통 치료제) | 295.41 / 0 | 미등록 | 7 / 2, 3, 4단계 | 최종 선정 — ZINC 미등록, 입체중심 0개, 2단계 해결, 문헌 공정 대조 명확 |
 | 2 | Modafinil (모다피닐, 기면증 치료제) | 273.4 / 1 | 미등록 | 2 / 3, 5단계 | 차순위 — 보호기·산화 우회 템플릿 혼재 |
 | 3 | Donepezil (도네페질, 알츠하이머 치료제) | 379.5 / 1 | 미등록 | 24 / 1, 2, 3, 4단계 | 차순위 — 최상위 1단계 존재하나 Boc 보호기 혼재 |
@@ -38,7 +38,7 @@ AiZynthFinder(Genheden et al., 2020)는 역합성 탐색을 위해 몬테카를�
 표 2. 채택한 2단계 역합성 경로의 정방향 반응 요약
 
 | 단계 | 정방향 반응 요약 | 화학적 반응 유형 | 정책 확률 | 출발물질 재고 출처 |
-|---|---|---|---|---|
+|:---:|---|:---:|---:|:---:|
 | 1 | 4-(디메틸아미노)부탄알 + 아릴 히드라진 유도체 : 히드라존 중간체 생성 | 히드라존 축합 (Hydrazone formation) | 0.9232 | ZINC 재고 (두 출발물질 모두 ZINC 등록) |
 | 2 | 히드라존 중간체 : 수마트립탄 생성 | Fischer 인돌 고리화 (Fischer indole synthesis) | 0.0142 | 1단계 생성물 (ZINC 미등록 중간체) |
 
@@ -62,7 +62,7 @@ AiZynthFinder(Genheden et al., 2020)는 역합성 탐색을 위해 몬테카를�
 
 SynthEx(Schwaller Group)는 원자 편집 연산자(DSL)로 분자를 조작하는 역합성 도구로, 결합 절단(break_bond), 작용기 부착(add_group), 결합 차수 변경(change_bond_order) 연산자를 조합해 전구체 경로를 구성한다. 본 분석에서는 SynthEx를 두 가지 방식으로 분리 평가했다. 첫째는 Solar Pro 4가 무제약으로 자동 추론하는 `synthex plan`(제안 8회, Critic/Editor 수정 3회, 총 42회 호출)이고, 둘째는 사람이 별도로 구성한 2단계 측쇄 RouteJSON(`synthex route validate/render`)이다.
 
-Solar Pro 4의 무제약 자동 추론(42회 호출)은 1단계에서 인돌 오각형 고리의 3번 탄소(C13)와 에틸아민 측쇄의 첫 번째 메틸렌 탄소(C14) 사이 결합 절단을 성공했고(frontier size 2), 이로써 1단계 절단 자체는 통과했음을 확인했다. 그러나 2단계(S2)에서 이미 1단계에 분리된 동일한 원자쌍 [13, 14]을 8회 연속 재호출하는 오류("op map ids [13, 14] not in any frontier mol")가 발생했고, 중간 구조를 벤즈이미다졸로 오인하는 착오도 나타났다. 또한 SynthEx의 break_bond 연산자는 비정수 방향족 고리 결합(원자 매핑 11–12)의 절단을 차단하므로, 인돌 고리 자체를 끊는 방향의 역합성 전개에는 구조적 제약이 있었다. 이 자동 추론 결과는 별도 기록에 저장되었으며, 최종 경로 완성에 도달하지 못한 상태(solved: false)로 종료되었다.
+Solar Pro 4의 무제약 자동 추론(42회 호출)은 1단계에서 인돌 오각형 고리의 3번 탄소(C13)와 에틸아민 측쇄의 첫 번째 메틸렌 탄소(C14) 사이 결합 절단을 성공했고(frontier size 2), 이로써 1단계 절단 자체는 통과했음을 확인했다. 그러나 2단계(S2)에서 이미 1단계에 분리된 동일한 원자쌍 [13, 14]을 8회 연속 재호출하는 오류("op map ids [13, 14] not in any frontier mol")가 발생했고, 중간 구조를 벤즈이미다졸로 오인하는 착오도 나타났다. 또한 SynthEx의 break_bond 연산자는 비정수 방향족 고리 결합(원자 매핑 11–12)의 절단을 차단하므로, 인돌 고리 자체를 끊는 방향의 역합성 전개에는 구조적 제약이 있었다. 이 자동 추론 결과는 파이프라인 구성 파일에 기록되었으며, 최종 경로 완성에 도달하지 못한 상태(solved: false)로 종료되었다.
 
 위 Fischer 인돌 고리화 경로와는 별개로, 인돌 고리는 그대로 유지한 채 고리 바깥 양측의 측쇄 결합만 순차 절단하는 2단계 RouteJSON을 별도로 구성해 검증했다. 이 별도 경로에서 S1은 우측 에틸아민 측쇄의 C15–N16 단일결합을 절단하고 C15에 브롬(*Br)을 부착해 디메틸아민과 2-브로모에틸 인돌 중간체를 생성하는 편집을, S2는 좌측 설폰아마이드의 황-질소(S3–N2) 단일결합을 절단하고 S3에 염소(*Cl)를 부착해 메틸아민과 설포닐 클로라이드 전구체를 생성하는 편집을 수행한다. 이 RouteJSON은 `valid routejson-1.0` 렌더링 검증을 통과했으나 두 단계 모두 재고 종결에는 도달하지 못해 solved: false로 구분된다. 즉, SynthEx의 무제약 자동 추론은 Fischer 고리화 경로의 2단계 [13, 14] 재호출 실패로 종결되지 못했고, 별도로 구성한 측쇄 2단계 RouteJSON은 렌더링은 통과했지만 완결된 합성 경로에는 이르지 못했다. 두 평가는 서로 다른 실험이며, 어느 쪽도 완결된 수마트립탄 합성 경로를 단독으로 제공하지는 못했다.
 
@@ -75,7 +75,7 @@ Solar Pro 4의 무제약 자동 추론(42회 호출)은 1단계에서 인돌 오
 표 3. 1·2단계 ASKCOS·Parrot 상위 3개 반응 조건 후보 교차 비교
 
 | 단계 | 순위 | ASKCOS 제안 성분 (예측 온도) | ASKCOS 점수 | Parrot 용매 / 시약 | Parrot 점수 |
-|---|---|---|---|---|---|
+|:---:|:---:|---|:---:|---|:---:|
 | 1 | 1 | 에탄올 (CCO), 16.49 °C | 0.1526 | 에탄올 (CCO) / 염산 (Cl) | -0.8354 |
 | 1 | 2 | 에탄올 (CCO) + 물 (H₂O), 14.60 °C | 0.0289 | 메탄올 (CO) / 염산 (Cl) | -1.8322 |
 | 1 | 3 | 에탄올 (CCO) + 염산 (Cl), 15.70 °C | 0.0235 | 에탄올 (CCO) / 없음 | -3.1367 |
@@ -91,7 +91,7 @@ Solar Pro 4의 무제약 자동 추론(42회 호출)은 1단계에서 인돌 오
 
 ![그림 4. 1·2단계 조건 후보 주요 용매와 산 촉매의 2D 화학 구조 비교 그리드 — 에탄올, 메탄올, 아세토니트릴, 염산, 포름산, 아세트산, 염화아연(ZnCl₂)의 분자 구조와 작용기 배치를 대조](figures/fig2_conditions_structures.png)
 
-엔히드라진 호변이성질화는 산 촉매 존재 하에 히드라존(-NH-N=CH-CH₂-)의 인접 탄소 수소가 질소 쪽으로 옮겨가, 탄소 이중결합을 가진 엔히드라진(-NH-NH-CH=CH-)으로 바뀌는 과정이다(Inman & Moody, 2013). 이 호변이성질화는 산 촉매 없이는 진행되기 어려우므로, 2단계 조건은 반드시 산 촉매가 포함된 조합을 선택해야 한다. 온도만 예측하고 역할(산 촉매) 정보가 없는 ASKCOS와, 역할 정보는 있으나 온도 예측이 없는 Parrot을 상호 보완하면 1단계는 에탄올 + 염산(15.70–16.49 °C), 2단계는 포름산 또는 아세트산 매질, 혹은 아세토니트릴 내 ZnCl₂(56.03 °C) 조합으로 실험 조건을 설계할 수 있다. 2단계 온도를 41.67 °C(아세토니트릴) 또는 56.03 °C(ZnCl₂)로 잡을 경우, 사용하는 산이 반응 온도에서 액체 상태를 유지하는지도 함께 확인해야 한다(5.2절 참조).
+엔히드라진 호변이성질화는 산 촉매 없이는 진행되기 어려우므로, 2단계 조건은 반드시 산 촉매가 포함된 조합을 선택해야 한다. 온도만 예측하고 역할(산 촉매) 정보가 없는 ASKCOS와, 역할 정보는 있으나 온도 예측이 없는 Parrot을 상호 보완하면 1단계는 에탄올 + 염산(15.70–16.49 °C), 2단계는 포름산 또는 아세트산 매질, 혹은 아세토니트릴 내 ZnCl₂(56.03 °C) 조합으로 실험 조건을 설계할 수 있다. 2단계 온도를 41.67 °C(아세토니트릴) 또는 56.03 °C(ZnCl₂)로 잡을 경우, 사용하는 산이 반응 온도에서 액체 상태를 유지하는지도 함께 확인해야 한다(5.2절 참조).
 
 ## 4. 수율 예측 및 적용 범위 판정
 
@@ -101,10 +101,10 @@ Solar Pro 4의 무제약 자동 추론(42회 호출)은 1단계에서 인돌 오
 
 표 4. 단계별 수율 예측 모델 출력 및 적용 범위 판정
 
-| 단계 (반응 유형) | Yield-BERT 표준화 출력 | 역변환 진단값 (%) | DRFP 활성 비트 | 학습 범위 일치 | 최종 보고 수율 |
-|---|---|---|---|---|---|
-| 1 (히드라존 형성) | +0.080859 | 34.91% | 35 / 2048 | 아니오 (범위 밖) | 미평가 |
-| 2 (Fischer 인돌 고리화) | -0.148704 | 28.67% | 69 / 2048 | 아니오 (범위 밖) | 미평가 |
+| 단계 (반응 유형) | Yield-BERT 표준화 출력 | 역변환 진단값 | DRFP 활성 비트 | 학습 범위 일치 | 최종 보고 수율 |
+|:---:|---|:---:|---:|:---:|:---:|
+| 1 (히드라존 형성) | +0.080859 | 34.91 | 35 / 2048 | 아니오 (범위 밖) | 미평가 |
+| 2 (Fischer 인돌 고리화) | -0.148704 | 28.67 | 69 / 2048 | 아니오 (범위 밖) | 미평가 |
 
 Yield-BERT(Schwaller et al., 2021)는 RXNFP/BERT 기반 수율 회귀기로, Buchwald–Hartwig C–N 교차결합(고처리량 실험 데이터, 학습 평균 32.71%, 표준편차 27.16%)에 대해 학습되었다. 수마트립탄의 1단계(히드라존 축합)와 2단계(Fischer 인돌 고리화)는 팔라듐 촉매 아릴 할라이드–아민 교차결합이 아니라 무금속 산 촉매 축합·고리화 반응이므로 반응 유형이 학습 영역과 다르다. 또한 입력 SMILES에 촉매·리간드·염기·첨가제 성분이 포함되어 있지 않아 입력 표현도 학습 시 구성과 일치하지 않는다. 따라서 역변환한 진단값 34.91%(z = +0.080859)와 28.67%(z = -0.148704)는 학습 범위 밖 반응에 대한 외삽 진단값으로만 기록하고, 보고 수율은 미평가로 판정한다.
 
@@ -121,14 +121,14 @@ MOPAC 23.2.5(Stewart, 2013)의 PM7 준경험적 방법으로 세 분자(4-(디�
 표 5. MOPAC PM7 계산 결과 — 세 분자의 생성열·궤도 에너지·쌍극자 모멘트
 
 | 분자 (합성 단계 역할) | 생성열 (kcal/mol) | HOMO (eV) | LUMO (eV) | HOMO–LUMO 간격 (eV) | 쌍극자 모멘트 (D) |
-|---|---|---|---|---|---|
+|---|:---:|:---:|:---:|:---:|---:|
 | 4-(디메틸아미노)부탄알 (1단계 친전자체) | -44.04 | -9.016 | +0.739 | 9.755 | 2.90 |
 | 아릴 히드라진 유도체 (1단계 친핵체) | -40.93 | -8.633 | -0.119 | 8.514 | 4.41 |
 | 수마트립탄 (생성물) | -50.88 | -8.610 | -0.473 | 8.137 | 7.34 |
 
 그림 5는 MOPAC 계산 결과를 두 패널로 보여 준다. 패널 (a)는 기체상 단분자 생성열 막대를, 패널 (b)는 HOMO(원형 마커)와 LUMO(마름모 마커) 에너지 준위를 분자별로 그렸다.
 
-![그림 5. MOPAC PM7 계산 결과 2패널 차트 — (a) 기체상 단분자 생성열 막대그래프(#2A7B6F, #2B4C7E, #C85A32 색상 구분), (b) 분자별 HOMO(원형)와 LUMO(마름모) 에너지 준위 도표(xlim 여유 확보로 축선 겹침 없음)](figures/fig3_mopac_energy_profile.png)
+![그림 5. MOPAC PM7 계산 결과 2패널 차트 — (a) 기체상 단분자 생성열 막대그래프, (b) 분자별 HOMO(원형)와 LUMO(마름모) 에너지 준위 도표](figures/fig3_mopac_energy_profile.png)
 
 아릴 히드라진 유도체의 HOMO(-8.633 eV)는 4-(디메틸아미노)부탄알의 HOMO(-9.016 eV)보다 0.383 eV 높아, 히드라진 쪽이 전자를 더 쉽게 내어주는 친핵성 경향이 있음을 시사한다. 이는 1단계에서 히드라진의 말단 -NH₂가 알데히드 카보닐 탄소를 친핵 공격하는 방향과 일치한다. 그러나 원소 조성이 서로 다른 단분자의 기체상 생성열 단순 차이는 탈수(H₂O)·탈암모니아(NH₃) 부산물 및 용매화 에너지를 포함하지 않으므로, 이 차이를 균형 반응식의 반응 엔탈피로 해석하지 않는다.
 
@@ -136,7 +136,7 @@ MOPAC 23.2.5(Stewart, 2013)의 PM7 준경험적 방법으로 세 분자(4-(디�
 
 ![그림 6. 2×2 3D 경계 오비탈 등위면 비교 — (a) 아릴 히드라진 HOMO(-8.633 eV), (b) 알데히드 LUMO(+0.739 eV), (c) 수마트립탄 HOMO(-8.610 eV), (d) 수마트립탄 LUMO(-0.473 eV), 각 패널의 빨강·파랑은 파동함수(ψ) 위상 부호](figures/fig5_sumatriptan_homo_lumo.png)
 
-1단계 반응물인 아릴 히드라진의 HOMO(패널 a)는 -NH-NH₂와 벤젠 고리의 π계에 집중되어 있고, 알데히드의 LUMO(패널 b)는 포밀기 C=O의 π* 오비탈에 집중되어 있다. 이 공간 분포는 히드라진 HOMO가 알데히드 LUMO를 분자 내 위치선택적으로 공격할 수 있음을 뒷받침한다. 생성물 수마트립탄의 HOMO(패널 c)는 인돌 고리와 3차 아민에, LUMO(패널 d)는 인돌 π* 계에 분포한다. 그림 6의 빨강·파랑 등위면은 양·음 정전하와 달리 파동함수(ψ)의 반대 수학적 위상 부호를 나타낸다.
+1단계 반응물인 아릴 히드라진의 HOMO(패널 a)는 -NH-NH₂와 벤젠 고리의 π계에 집중되어 있고, 알데히드의 LUMO(패널 b)는 포밀기 C=O의 π* 오비탈에 집중되어 있다. 이 공간 분포는 히드라진 HOMO가 알데히드 LUMO를 분자 간 위치선택적으로 공격할 수 있음을 뒷받침한다. 생성물 수마트립탄의 HOMO(패널 c)는 인돌 고리와 3차 아민에, LUMO(패널 d)는 인돌 π* 계에 분포한다. 그림 6의 빨강·파랑 등위면은 양·음 정전하와 달리 파동함수(ψ)의 반대 수학적 위상 부호를 나타낸다.
 
 ### 5.2. 순물질 상전이 물성 대조
 
@@ -145,12 +145,12 @@ ASKCOS가 예측한 반응 온도는 실제 실험에서 용매·시약의 물�
 표 6. 대상 물질 및 조건 후보 용매·시약의 1 atm 녹는점·끓는점 (PubChem·CRC)
 
 | 물질 (CAS / PubChem CID) | 녹는점 (°C) | 끓는점 (°C) | 예측 온도 대비 순물질 상 및 실험 취급 주의 |
-|---|---|---|---|
+|:---:|---:|:---:|---|
 | Sumatriptan (수마트립탄, 103628-46-2 / CID 5358) | 169.5 | — (미보고) | 고체 — 2단계 반응 온도(41.67 °C)에서 용매에 용해시켜 사용 |
-| Ethanol (에탄올, 64-17-5 / CID 702) | -114.1 | 78.37 | 액체 — 16.49 °C << bp 78.37 °C, 안정적 액상 반응 |
-| Acetonitrile (아세토니트릴, 75-05-8 / CID 6342) | -45.7 | 81.6 | 액체 — 41.67 °C < bp 81.6 °C, 환류 없이 액상 유지 |
-| Formic acid (포름산, 64-18-6 / CID 284) | 8.4 | 100.8 | 액체 — mp 8.4 °C < 반응온도 < bp 100.8 °C, 액상 산 촉매·용매 |
-| Acetic acid (아세트산, 64-19-7 / CID 176) | 16.6 | 117.9 | 액체 — mp 16.6 °C < 반응온도 < bp 117.9 °C, 단 실온 이하 냉각 시 고체화 주의 |
+| Ethanol (에탄올, 64-17-5 / CID 702) | -114.1 | 78.37 | 액체 — 16.49 °C, bp 78.37 °C 대비 액상 여유 충분, 안정적 반응 |
+| Acetonitrile (아세토니트릴, 75-05-8 / CID 6342) | -45.7 | 81.6 | 액체 — 41.67 °C, 끓는점 81.6 °C 미만, 환류 없이 액상 유지 |
+| Formic acid (포름산, 64-18-6 / CID 284) | 8.4 | 100.8 | 액체 — 녹는점 8.4 °C와 끓는점 100.8 °C 사이 온도에서 액상 산 촉매·용매로 사용 |
+| Acetic acid (아세트산, 64-19-7 / CID 176) | 16.6 | 117.9 | 액체 — 녹는점 16.6 °C와 끓는점 117.9 °C 사이 온도에서 사용, 단 실온 이하 냉각 시 고체화 주의 |
 | HCl (염산, 7647-01-0 / CID 313) | -114.2 | -85.05 | 무수 기체 — bp -85.05 °C이므로 에탄올/수용액(농염산) 형태로 투입 필요 |
 
 1 atm 순물질의 녹는점·끓는점은 반응 온도에서의 기화 손실·응고 주의점을 알려 주지만, 다성분 반응액 내 실제 용해도를 직접 결정하지는 않는다는 한계가 있다.
@@ -165,7 +165,7 @@ ASKCOS가 예측한 반응 온도는 실제 실험에서 용매·시약의 물�
 
 ### 5.3. 3차원 CPK 입체 구조 점검
 
-CPK(공간 채움 모형)은 원자의 반데르발스 반지름을 구형 부피로 표현하는 3차원 모형으로, 분자 표면에서 반응 중심이 얼마나 외부에 노출되어 있는지 시각적으로 점검하는 데 쓴다. 그림 8은 MOPAC PM7으로 최적화한 세 분자의 3D CPK 모형을 1×3 패널로 보여 준다. 반데르발스 공간 채움 최대 설정과 rotate best 사선 시점을 적용했고 여백은 자동 크롭했다.
+CPK(공간 채움 모형)은 원자의 반데르발스 반지름을 구형 부피로 표현하는 3차원 모형으로, 분자 표면에서 반응 중심이 얼마나 외부에 노출되어 있는지 시각적으로 점검하는 데 쓴다. 그림 8은 MOPAC PM7으로 최적화한 세 분자의 3D CPK 모형을 1×3 패널로 보여 준다. 반데르발스 공간 채움 최대 설정과 적절한 사선 시점을 적용했고 불필요한 주변 여백은 제거했다.
 
 ![그림 8. 3D CPK 반데르발스 공간 채움 모형 1×3 패널 — (a) 4-(디메틸아미노)부탄알, (b) 아릴 히드라진 유도체, (c) 수마트립탄, 각 분자의 외부 표면과 말단 반응기 노출 상태 시각화](figures/fig6_3d_cpk_accessibility.png)
 
@@ -173,29 +173,29 @@ CPK(공간 채움 모형)은 원자의 반데르발스 반지름을 구형 부�
 
 ## 6. 시행착오 기록 및 종합 한계
 
-본 분석을 구상·실행하는 과정에서 확인된 실제 파이프라인 시행착오와 배운 점, 적용한 개선은 아래 표 7에 정리했다. 이 내용은 6절에만 수록하며, 1~5절 본문은 처음부터 읽는 독자에게 완전히 자기완결적으로 유지된다.
+본 분석을 구상·실행하는 과정에서 확인된 실제 파이프라인 시행착오와 배운 점, 적용한 개선은 아래 표 7에 정리했다. 1~5절 본문은 처음부터 읽는 독자에게 별도의 배경 지식 없이 각 절의 분석 흐름만으로 이해될 수 있도록 서술했으며, 시행착오 이력은 6절에만 수록했다.
 
 표 7. 실제 수행·검증한 파이프라인 시행착오·배운 점·개선 기록 (5건)
 
 | # | 초기 시도 | 확인된 문제점 | 배운 점 | 적용한 개선 | 상태 |
-|---|---|---|---|---|---|
+|:---:|---|:---:|---|:---:|---:|
 | 1 | 분자량 200–480 Da 승인 약물 8종을 초기 후보군으로 구성해 역합성 적합성 검토 | 리도카인은 ZINC 기본 재고에 이미 등록되어 1단계로 종결되었고, 셀레콕시브는 1단계만 형성되었으며 이부프로펜은 15초 내 미해결됨 | 다단계 경로·조건·수율 모델을 단계별로 교차 검증하려면 ZINC 미등록 여부와 2–3단계 해결 여부를 사전 스크리닝으로 먼저 확인해야 함 | 8종 전체 AiZynthFinder 스크리닝 결과를 candidate_screening.json에 보존하고 전 기준을 통과한 수마트립탄(2단계 해결, 입체중심 0개)을 선정함 | 완료 |
 | 2 | Windows 환경에서 SynthEx(synthex plan)를 실행해 전략 체크포인트(strategies.json) 생성 후 다음 단계로 진행 | checkpoint digest mismatch: strategies.json 오류로 routes 단계 진입 직전 파이프라인이 즉시 중단됨 | 체크포인트 해시는 LF(\n) 문자열로 계산한 뒤 파일 저장 시 Windows 기본 줄바꿈(CRLF) 변환이 일어나면 바이트 해시가 불일치함 | artifacts.py의 체크포인트 입출력을 encoding="utf-8", newline="\n"으로 고정해 다단계 파이프라인이 정상 이어지도록 수정함 | 완료 |
 | 3 | SynthEx 방향족 결합 절단 오류를 피하려고 재시도 2회·수정 0회 상태에서 "측쇄 N-메틸화만 수행"이라는 정방향 제약 부여 | Solar Pro 4가 역합성(결합 절단) 대신 정방향으로 3차 아민 질소에 메틸기 추가(add_group)를 반복해 원자가 초과(valence 4) 오류 발생 | 정방향 반응 명칭을 제약으로 주면 LLM이 편집 방향을 혼동하며, edit_rounds=0은 Critic·Editor 자기수정 루프까지 비활성화함 | 인위적 제약을 제거하고 제안 8회·Critic/Editor 3회로 확장해 1단계(map 13–14) 절단 성공과 2단계 동일 원자쌍 재호출 한계를 정확히 규명함 | 완료 |
 | 4 | Windows CPU 환경에서 rxn_yields(Yield-BERT) 추론을 기본 설정으로 실행하고 원시 출력 확인 | worker 160개 생성으로 Windows 핸들 제한(63개)에서 멈추고 구형 simpletransformers의 loss_fct 누락 오류 발생 | 운영체제별 멀티프로세싱 제한을 해제해야 하며, 회귀 체크포인트 출력은 표준화 점수(z-score)이므로 원시값에 100을 곱해 수율로 읽으면 안 됨 | 멀티프로세싱 비활성화 및 MSE 손실함수 초기화 후 학습 평균(32.71%)·표준편차(27.16%)로 역변환하고 학습 범위 밖 반응임을 분리 기록함 | 완료 |
-| 5 | MOPAC PM7 OPT GRAPHF로 생성한 .mgf 파일을 Jmol 16.4.23에서 기본 load 명령으로 열어 mo HOMO 렌더링 시도 | 원자와 결합만 읽히고 분자 오비탈 데이터가 건너뛰어져 mo HOMO 실행 시 평가 오류 발생 | Jmol 16.4.23의 MopacGraphf 리더는 기본 필터가 비어 있으면 오비탈 계수를 생략하며 기본 제목 텍스트가 분자 이미지를 가릴 수 있음 | set defaultLoadFilter ';'와 frank off 및 rotate best 사선 회전을 스크립트에 고정해 3D HOMO·LUMO 및 CPK 이미지를 재현성 있게 생성함 | 완료 |
+| 5 | MOPAC PM7 OPT GRAPHF로 생성한 .mgf 파일을 Jmol 16.4.23에서 기본 load 명령으로 열어 mo HOMO 렌더링 시도 | 원자와 결합만 읽히고 분자 오비탈 데이터가 건너뛰어져 mo HOMO 실행 시 평가 오류 발생 | Jmol 16.4.23의 MopacGraphf 리더는 기본 필터가 비어 있으면 오비탈 계수를 생략하며 기본 제목 텍스트가 분자 이미지를 가릴 수 있음 | set defaultLoadFilter ';'와 frank off 및 회전 시점 조정을 스크립트에 고정해 3D HOMO·LUMO 및 CPK 이미지를 재현성 있게 생성함 | 완료 |
 
 표 8은 지정 6종 모델의 버전·실행 상태·핵심 도출 결과 및 확인된 한계를 감사 요약한 것이다.
 
 표 8. 지정 6종 모델의 버전·환경·실행 상태 및 핵심 도출 결과·한계 감사 종합
 
 | 역할 | 모델명 (버전 / 환경) | 실행 상태 | 핵심 도출 결과 및 확인된 한계 |
-|---|---|---|---|
+|:---:|---|:---:|---|
 | 합성 경로 1 | AiZynthFinder (4.4.1, commit 21ff546d) | 실행 완료 | USPTO + ZINC, 2단계 해결 경로(Route #2, 점수 0.9940) 도출; 총 9개 경로 중 7개 해결 경로, 그중 채택; 경로 점수·정책 확률은 탐색 우선순위이며 실험 수율 아님 |
 | 합성 경로 2 | SynthEx (0.1.0, commit e4ff392e) | 실행 — 경로 생성 실패 | Solar Pro 4 무제약 42회 자동 추론: 1단계 C13–C14 절단 성공 후 2단계 [13, 14] 8회 재호출 오류·벤즈이미다졸 오인·방향족 결합 절단 차단; 별도 구성 측쇄 RouteJSON(C15–N16, S3–N2)은 valid routejson-1.0 통과했으나 solved: false |
 | 반응 조건 1 | ASKCOS context_recommender (1.0-cpu Docker, port 9901) | 실행 완료 | POST /api/v2/condition/FP, n_conditions=3; K에서 °C로 변환을 거쳐 16.49, 14.60, 15.70, 41.67, 36.60, 56.03 °C 산출; 2단계 1위 아세토니트릴 단독에 산 촉매 누락 |
 | 반응 조건 2 | Parrot (commit 0fb23255, USPTO CPU) | 실행 완료 | config_inference_use_uspto.yaml; 역할 슬롯 분리 출력(온도 미출력); 1단계 에탄올/염산(-0.8354) 1위, 2단계 포름산(-1.2470)·아세트산(-3.1380) 제시로 ASKCOS 산 누락 보완 |
-| 수율 예측 1 | Yield-BERT / rxn_yields (0.0.1, FullCV_01) | 실행 완료 | Buchwald-Hartwig 학습 평균 32.71%·표준편차 27.16%; 단계별 역변환 진단값 34.91%, 28.67%는 범위 밖 외삽값으로 격리, 보고 수율 미평가 |
+| 수율 예측 1 | Yield-BERT / rxn_yields (0.0.1, FullCV_01) | 실행 완료 | Buchwald-Hartwig 학습 평균 32.71%·표준편차 27.16%; 단계별 역변환 진단값 34.91, 28.67은 범위 밖 외삽값으로 격리, 보고 수율 미평가 |
 | 수율 예측 2 | DRFP (0.1.dev1) | 실행 완료 | 2048비트 지문(반경 3, 고리 포함); 1단계 35비트, 2단계 69비트 활성; 조건 회귀 모델 부재로 수율 미평가 |
 
 ### 6.1. 연구 의의 및 과학적 한계
@@ -208,14 +208,14 @@ CPK(공간 채움 모형)은 원자의 반데르발스 반지름을 구형 부�
 
 ## 7. 참고문헌 (References)
 
-1. Genheden, S., et al. (2020). AiZynthFinder: a fast, robust and flexible open-source software for computer-aided synthesis planning. *Journal of Cheminformatics*, 12(1), 70. https://github.com/MolecularAI/aizynthfinder (doi:10.1186/s13321-020-00472-1)
-2. Schwaller, G., et al. SynthEx — submission branch. https://github.com/schwallergroup/synthex/tree/submission (v0.1.0, commit e4ff392e)
+1. Genheden, S., Thakkar, A., Chadimová, V., Reymond, J.-L., Engkvist, O., & Bjerrum, E. (2020). AiZynthFinder: a fast, robust and flexible open-source software for retrosynthetic planning. *Journal of Cheminformatics*, 12(1), 70. https://github.com/MolecularAI/aizynthfinder (doi:10.1186/s13321-020-00472-1)
+2. Schwaller Group. SynthEx (submission branch): LLM-assisted retrosynthetic planning framework. https://github.com/schwallergroup/synthex/tree/submission
 3. Gao, H., Struble, T. J., Coley, C. W., Wang, Y., Green, W. H., & Jensen, K. F. (2018). Using machine learning to predict suitable conditions for organic reactions. *ACS Central Science*, 4(11), 1465–1476. https://gitlab.com/mlpds_mit/askcosv2/context_recommender (doi:10.1021/acscentsci.8b00357)
-4. Wang, X., et al. (2023). Parrot: a transformer-based condition recommendation model. *Research*, 6, 0231. https://github.com/wangxr0526/Parrot (doi:10.34133/research.0231)
+4. Wang, X., Hsieh, C.-Y., Yin, X., Wang, J., Chen, Y., Deng, Y., Jiang, D., & Hou, T. (2023). Generic interpretable reaction condition predictions with open reaction condition datasets and unsupervised learning of reaction centre (Parrot). *Research*, 6, 0231. https://github.com/wangxr0526/Parrot (doi:10.34133/research.0231)
 5. Schwaller, P., Vaucher, A. C., Laino, T., & Reymond, J.-L. (2021). Prediction of chemical reaction yields using deep learning (Yield-BERT / rxn_yields). *Machine Learning: Science and Technology*, 2(1), 015016. https://github.com/rxn4chemistry/rxn_yields (doi:10.1088/2632-2153/abc81d)
 6. Probst, D., Schwaller, P., & Reymond, J.-L. (2022). Reaction classification and yield prediction using the differential reaction fingerprint DRFP. *Digital Discovery*, 1(2), 91–97. https://github.com/reymond-group/drfp (doi:10.1039/D1DD00006C)
-7. Stewart, J. J. (2013). MOPAC2012 — a software package for semiempirical molecular orbital calculations. *Journal of Molecular Modeling*, 19(1), 1–32. (doi:10.1007/s00894-012-1667-x, MOPAC 23.2.5)
-8. NCBI PubChem Compound Database. CIDs 5358, 702, 6342, 284, 176, 313. https://pubchem.ncbi.nlm.nih.gov/
+7. Stewart, J. J. P. (2013). Optimization of parameters for semiempirical methods VI: more modifications to the NDDO approximations and re-optimization of parameters (PM7, MOPAC). *Journal of Molecular Modeling*, 19(1), 1–32. (doi:10.1007/s00894-012-1667-x, MOPAC 23.2.5)
+8. National Center for Biotechnology Information (NCBI). PubChem Compound Database — Sumatriptan (CID 5358), Ethanol (CID 702), Acetonitrile (CID 6342), Formic acid (CID 284), Acetic acid (CID 176), Hydrochloric acid (CID 313). https://pubchem.ncbi.nlm.nih.gov/
 9. Muddasani, P. R., Konakanchi, D., & Chowdary, N. V. (2006). Improved process for the preparation of high purity sumatriptan. Patent WO2006054311A2. https://patents.google.com/patent/WO2006054311A2/en
-10. Inman, M., & Moody, C. J. (2013). Fischer indole synthesis: a review of the mechanistic and synthetic developments. *Chemical Science*, 4(1), 29–41. (doi:10.1039/C2SC21185H)
+10. Inman, M., & Moody, C. J. (2013). Indole synthesis – something old, something new. *Chemical Science*, 4(1), 29–41. (doi:10.1039/C2SC21185H)
 11. Rumble, J. R. (Ed.) (2023). *CRC Handbook of Chemistry and Physics* (104th ed.). CRC Press. (1 atm pure-substance physical constants)
