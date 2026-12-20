@@ -137,13 +137,19 @@ def main():
             bad_enc.append(f"raw LaTeX in {label}")
     gate(6, "Zero garbled encoding or raw LaTeX math symbols", not bad_enc, f"issues={bad_enc}")
 
-    # Gate 07: Zero prohibited strings, course/skill meta-commentary, hex codes, Tier A-C, or prose tells
+    # Gate 07: Zero prohibited strings, course/skill meta-commentary, hex codes, Koreanized Brønsted/IUPAC, or defensive filler
     banned = [
         "100%", "완벽한", "입증된", "수업 실습", "수업 예시", "가산점 항목",
         "기말 프로젝트 요구사항", "과제 루브릭", "Figure 0", "그림 0",
         "Tier A", "Tier B", "Tier C", "참고용입니다", "정확하지 않을 수 있습니다",
-        "xlim", "자동 크롭", "자기완결적으로 유지", "등급 라벨은 사용하지 않고",
-        "6절에만 수록하며", "rotate best", "별도 기록에 저장", "분석 결과 파일 안의",
+        "xlim", "자동 크롭", "자기완결적으로 유지", "등급 라벨은 사용하지 않고", "등급 분류 없이",
+        "6절에만 수록", "rotate best", "별도 기록에 저장", "분석 결과 파일 안의",
+        "한국어로 정리", "수율로 해석하지 않는다", "사람이 별도로 구성한",
+        "브뢴스테드", "루이스 산", "4-(디메틸아미노)부탄알",
+        "둘 중 하나라도 \"아니오\"", "둘 중 하나라도 '아니오'",
+        "JOB ENDED NORMALLY", "표준 상태 원소로부터 1몰의", "전자가 채워진 가장 높은",
+        "반응 엔탈피로 해석하지 않는다", "불필요한 주변 여백은 제거", "공간 채움 최대 설정",
+        "청색 질소)", "대체하지는 않는다", "0.0 Unrecognized",
     ]
     found_banned = [b for b in banned if b.lower() in all_text.lower()]
     hex_leaks = re.findall(r"#[0-9A-Fa-f]{6}\b", all_text)
@@ -241,10 +247,10 @@ def main():
     gate(14, "All 8 figures embedded with non-bold italic captions & connecting prose",
          ok14, f"imgs={len(doc.inline_shapes)}, caps={len(fig_cap_paras)}, bold={bold_fig_caps}, short={short_caps}, consec={consec_figs}")
 
-    # Gate 15: Key technical terms defined at first use
-    req_defs = ["몬테카를로 트리 탐색", "시그마트로피 자리옮김", "빔 서치", "적용 범위", "생성열", "CPK"]
+    # Gate 15: Key technical terms defined at first use (without textbook filler definitions for HoF/HOMO/LUMO)
+    req_defs = ["몬테카를로 트리 탐색", "시그마트로피 자리옮김", "빔 서치", "적용 범위", "CPK", "Brønsted", "4-(dimethylamino)butanal"]
     missing_defs = [d for d in req_defs if d not in full_prose]
-    gate(15, "Key technical terms defined clearly on first appearance", not missing_defs, f"missing={missing_defs}")
+    gate(15, "Key terms, Brønsted/Lewis & English IUPAC precursors present cleanly", not missing_defs, f"missing={missing_defs}")
 
     # Gate 16: Section 6.1 cards (3 cards, bold lead-in ONLY + regular body run)
     cards_61 = [
@@ -278,19 +284,21 @@ def main():
     gate(19, "check_numbers.py PASS (0 unmatched numbers)",
          r19.returncode == 0 and "근거를 찾지 못한 수치 0개" in out19, out19)
 
-    # Gate 20: Page count <= 20 (auto-export report/report.pdf via DispatchEx if missing or stale)
+    # Gate 20: Page count <= 20 (auto-export report/report.pdf via clean temp copy so Word AutoRecover never blocks COM)
     if (not REPORT_PDF.exists()) or (REPORT_PDF.stat().st_mtime < REPORT_DOCX.stat().st_mtime):
+        pdf_code = (
+            "import pathlib, shutil, tempfile, win32com.client as w; "
+            f"src=pathlib.Path(r'{REPORT_DOCX.resolve()}'); dst=pathlib.Path(r'{REPORT_PDF.resolve()}'); "
+            "tmp=pathlib.Path(tempfile.gettempdir())/'audit_pdf_export_clean.docx'; shutil.copy2(src, tmp); "
+            "app=w.DispatchEx('Word.Application'); app.Visible=False; app.DisplayAlerts=0;\n"
+            "try:\n"
+            "    d=app.Documents.Open(str(tmp), ConfirmConversions=False, ReadOnly=True, AddToRecentFiles=False, NoEncodingDialog=True)\n"
+            "    d.ExportAsFixedFormat(str(dst), 17); d.Close(False)\n"
+            "finally:\n"
+            "    app.Quit(); tmp.unlink(missing_ok=True)"
+        )
         try:
-            import win32com.client as win32
-            word = win32.DispatchEx("Word.Application")
-            word.Visible = False
-            word.DisplayAlerts = 0
-            try:
-                wdoc = word.Documents.Open(str(REPORT_DOCX.resolve()), ReadOnly=True)
-                wdoc.SaveAs(str(REPORT_PDF.resolve()), FileFormat=17)
-                wdoc.Close(False)
-            finally:
-                word.Quit()
+            subprocess.run([sys.executable, "-c", pdf_code], timeout=25, capture_output=True)
         except Exception:
             pass
     pages = None

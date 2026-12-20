@@ -339,18 +339,19 @@ def convert(md_path: Path, docx_path: Path, body_size: float = 11.0, table_size:
             i += 1
             continue
 
-        # Figure (![caption](path))
-        m_img = re.match(r"^!\[(.*?)\]\((.*?)\)(?:\{.*\})?$", stripped)
+        # Figure (![caption](path) or ![caption](path){width=5.4})
+        m_img = re.match(r"^!\[(.*?)\]\((.*?)\)(?:\{width=([\d.]+)\})?(?:\{.*\})?$", stripped)
         if m_img:
-            cap, rel_path = m_img.group(1).strip(), m_img.group(2).strip()
+            cap, rel_path, custom_w = m_img.group(1).strip(), m_img.group(2).strip(), m_img.group(3)
             img_path = (base_dir / rel_path).resolve()
+            fig_w = Inches(float(custom_w)) if custom_w else FIG_WIDTH
             if img_path.exists():
                 p_img = doc.add_paragraph()
                 p_img.alignment = WD_ALIGN_PARAGRAPH.CENTER
                 p_img.paragraph_format.space_before = Pt(4)
                 p_img.paragraph_format.space_after = Pt(0)
                 p_img.paragraph_format.keep_with_next = True
-                p_img.add_run().add_picture(str(img_path), width=FIG_WIDTH)
+                p_img.add_run().add_picture(str(img_path), width=fig_w)
             if cap:
                 p_cap = doc.add_paragraph()
                 p_cap.alignment = WD_ALIGN_PARAGRAPH.CENTER

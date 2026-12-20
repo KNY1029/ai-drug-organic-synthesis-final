@@ -70,6 +70,17 @@ def main() -> int:
         errors.append("English shorthand 'bp'/'mp' mixed with Korean in Section 5.2 / Table 6; use Korean '끓는점'/'녹는점' consistently")
     if "[3,3]-시그마트로피 자리옮김이란" in prose:
         errors.append("Post-hoc trailing definition '[3,3]-시그마트로피 자리옮김이란...'; define '[3,3]-시그마트로피 자리옮김' inline in parentheses right at its first occurrence")
+    if "메탄올" in prose and "그림 4" in prose:
+        # Check whether prose around Figure 4 falsely claims methanol is drawn in Figure 4 (Figure 4 shows 6 compounds: ethanol, HCl, acetonitrile, formic acid, acetic acid, ZnCl2)
+        for para_line in prose.splitlines():
+            if "그림 4" in para_line and "메탄올" in para_line:
+                errors.append("Figure 4 mismatch: Figure 4 displays 6 condition structures (에탄올, 염산, 아세토니트릴, 포름산, 아세트산, 염화아연) — do NOT list 메탄올 as a panel in Figure 4")
+    if "어느 쪽도 완결된" in prose or "완결된 합성 경로에는 이르지 못했다" in prose:
+        errors.append("Misleading SynthEx framing: emphasize that while 42-call LLM planning exposed [13,14]/aromatic limits, the 2-step side-chain edit RouteJSON SUCCEEDED in validating/rendering the edit-operator engine (with stock completion unlinked, hence solved: false)")
+    if not any(k in prose for k in ("보호기 도입", "탈보호", "단계 경제성", "단계를 거치지", "직접 축합")):
+        errors.append("Missing balanced advantage in Sec 2.1 patent comparison: note the step-economy / protection-free direct condensation advantage of free 4-(dimethylamino)butanal alongside its self-condensation caution")
+    if not ("적색" in prose and "청색" in prose):
+        errors.append("Section 5.3 CPK analysis should explicitly reference CPK element colors (e.g., 산소 적색, 질소 청색) clearly without misnaming '-NH₂' itself as '청색 질소'")
     if "34.91%" in tables_txt or "28.67%" in tables_txt:
         errors.append("Redundant '%' inside Table 4 cells ('34.91%', '28.67%') when column header already specifies '(%)'; write '34.91' and '28.67'")
     # 2. SynthEx semantic checks (both unconstrained 42-call failure & 2-step exocyclic RouteJSON)
